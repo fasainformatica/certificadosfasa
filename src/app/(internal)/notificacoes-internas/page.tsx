@@ -30,7 +30,8 @@ import { createPaginationMeta, parsePagination } from "@/lib/pagination";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { InternalNotificationSeverity, InternalNotificationType, Json } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils/cn";
-import { formatCertificateTitle, formatCnpj, formatDateTimeShort, formatDisplayName } from "@/lib/utils/format";
+import { formatDateTime as formatDateTimeShort } from "@/lib/format";
+import { formatCertificateTitle, formatCnpj, formatDisplayName } from "@/lib/utils/format";
 
 type InternalNotificationsPageProps = {
   searchParams: Promise<{

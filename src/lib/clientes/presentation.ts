@@ -19,7 +19,7 @@ export function hasClientPhone(client: Pick<ClientPresentationInput, "telefone" 
 export function getClientNoticePresentation(client: Pick<ClientPresentationInput, "telefone" | "whatsapp" | "whatsapp_notifications_enabled">) {
   if (client.whatsapp_notifications_enabled === false) {
     return {
-      label: "Avisos pausados",
+      label: "Pausados",
       tone: "amber" as Tone,
       description: "Este cliente não recebe avisos automáticos por WhatsApp.",
     };
@@ -34,7 +34,7 @@ export function getClientNoticePresentation(client: Pick<ClientPresentationInput
   }
 
   return {
-    label: "Avisos permitidos",
+    label: "Ativos",
     tone: "green" as Tone,
     description: "O cliente pode entrar na fila de avisos quando houver certificado elegível.",
   };

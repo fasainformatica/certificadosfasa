@@ -1,17 +1,21 @@
 "use client";
 
-import { Download, Eye, EyeOff, Loader2, UploadCloud } from "lucide-react";
+import { Check, Download, Eye, EyeOff, FileKey2, Loader2, Pencil, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
-import { buttonClass, inputClass, selectClass, textAreaClass } from "@/components/ui/button-styles";
+import { Button, HelpTip } from "@/components/ui/spec";
+import spec from "@/components/ui/spec/spec.module.css";
 import {
   getUploadCommunicationErrorMessage,
   getUploadFallbackErrorMessage,
   getUploadFileSummary,
 } from "@/lib/certificados/upload-presentation";
-import { cn } from "@/lib/utils/cn";
+import { cleanClientName } from "@/lib/clientes/name";
+import { formatCnpj, formatDate, formatPhone, maskPhoneInput } from "@/lib/format";
+
+import styles from "./novo.module.css";
 
 type ClientOption = {
   id: string;
@@ -25,72 +29,75 @@ type ClientOption = {
   observacoes: string | null;
 };
 
-type UploadCertificateFormProps = {
-  clients: ClientOption[];
-  initialClientId?: string;
-};
+type UploadCertificateFormProps = { clients: ClientOption[]; initialClientId?: string };
 
-type UploadResult = {
-  id: string;
-  cnpj: string;
-  nome_titular: string;
-  data_vencimento: string;
-  operacao: "created" | "updated";
-};
+type UploadResult = { id: string; cnpj: string; nome_titular: string; data_vencimento: string; operacao: "created" | "updated" };
 
 function getClientFormData(client?: ClientOption) {
   return {
     nome_razao_social: client?.nome_razao_social ?? "",
     cnpj_manual: client?.cnpj ?? "",
     email: client?.email ?? "",
-    telefone: client?.telefone ?? "",
-    whatsapp: client?.whatsapp ?? "",
+    telefone: maskPhoneInput(client?.telefone ?? ""),
+    whatsapp: maskPhoneInput(client?.whatsapp ?? ""),
     whatsapp_notifications_enabled: client?.whatsapp_notifications_enabled ?? true,
     responsavel: client?.responsavel ?? "",
     observacoes: client?.observacoes ?? "",
   };
 }
 
+type ClientForm = ReturnType<typeof getClientFormData>;
+
+function contactSummary(data: ClientForm) {
+  const parts = [
+    data.nome_razao_social.trim() && (cleanClientName(data.nome_razao_social) || data.nome_razao_social),
+    data.whatsapp.trim() && `WhatsApp ${formatPhone(data.whatsapp)}`,
+    data.responsavel.trim(),
+    data.email.trim(),
+    !data.whatsapp_notifications_enabled && "avisos pausados",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Nome vem do certificado. Nenhum contato informado.";
+}
+
 export function UploadCertificateForm({ clients, initialClientId = "" }: UploadCertificateFormProps) {
   const router = useRouter();
   const initialClient = clients.find((client) => client.id === initialClientId);
+  const clientDialog = useRef<HTMLDialogElement>(null);
+  const resultDialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [manualClientId, setManualClientId] = useState(initialClient?.id ?? "");
   const [clientData, setClientData] = useState(getClientFormData(initialClient));
+  const [draft, setDraft] = useState(clientData);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
-  const fileMissing = error === "Selecione um arquivo .pfx.";
-  const fileSummary = getUploadFileSummary(file);
 
-  function patchClientData(patch: Partial<typeof clientData>) {
-    setClientData((current) => ({ ...current, ...patch }));
+  function selectClient(clientId: string) {
+    setManualClientId(clientId);
+    setClientData(getClientFormData(clients.find((client) => client.id === clientId)));
   }
 
-  function handleManualClientChange(clientId: string) {
-    setManualClientId(clientId);
-    const selectedClient = clients.find((client) => client.id === clientId);
+  function openClientDialog() {
+    setDraft(clientData);
+    clientDialog.current?.showModal();
+  }
 
-    if (!selectedClient) {
-      setClientData(getClientFormData());
-      return;
-    }
+  function applyClientDialog(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setClientData(draft);
+    clientDialog.current?.close();
+  }
 
-    setClientData(getClientFormData(selectedClient));
+  function patchDraft(patch: Partial<ClientForm>) {
+    setDraft((current) => ({ ...current, ...patch }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (pending) {
-      return;
-    }
-
+    if (pending) return;
     setError(null);
-    setUploadResult(null);
-
     if (!file) {
       setError("Selecione um arquivo .pfx.");
       return;
@@ -100,344 +107,151 @@ export function UploadCertificateForm({ clients, initialClientId = "" }: UploadC
     body.set("arquivo", file);
     body.set("senha", password);
     body.set("cliente_id_manual", manualClientId);
-    body.set("cnpj_manual", clientData.cnpj_manual);
-    body.set("nome_razao_social", clientData.nome_razao_social);
-    body.set("email", clientData.email);
-    body.set("telefone", clientData.telefone);
-    body.set("whatsapp", clientData.whatsapp);
-    body.set("whatsapp_notifications_enabled", String(clientData.whatsapp_notifications_enabled));
-    body.set("responsavel", clientData.responsavel);
-    body.set("observacoes", clientData.observacoes);
+    for (const [key, value] of Object.entries(clientData)) body.set(key, String(value));
 
     setPending(true);
-
     try {
-      const response = await fetch("/api/certificados/upload", {
-        method: "POST",
-        body,
-      });
-      const payload = (await response.json()) as {
-        certificado?: UploadResult;
-        error?: { message: string };
-      };
-
+      const response = await fetch("/api/certificados/upload", { method: "POST", body });
+      const payload = (await response.json()) as { certificado?: UploadResult; error?: { message: string } };
       if (!response.ok || !payload.certificado) {
         setError(payload.error?.message ?? getUploadFallbackErrorMessage());
-        setPending(false);
         return;
       }
-
       setUploadResult(payload.certificado);
-      setPending(false);
+      resultDialog.current?.showModal();
       router.refresh();
     } catch {
       setError(getUploadCommunicationErrorMessage());
+    } finally {
       setPending(false);
     }
   }
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      aria-busy={pending}
-      aria-describedby={error ? "upload-error" : undefined}
-      className="grid gap-6 border-t border-slate-200 bg-white py-6"
-    >
-      <div className="grid gap-3 border-l-2 border-blue-500 bg-blue-50/50 px-4 py-3 text-sm text-blue-950 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-        <div>
-          <p className="font-semibold">Envio seguro de certificado</p>
-          <p className="mt-1 text-blue-900/80">
-            O sistema valida o PFX, atualiza o cadastro do cliente e recalcula os avisos de vencimento após o envio.
-          </p>
-        </div>
-        <span className="inline-flex w-fit rounded-md border border-blue-200 bg-white px-3 py-1 text-xs font-medium text-blue-800">
-          PFX privado
-        </span>
-      </div>
+  function startOver() {
+    resultDialog.current?.close();
+    setFile(null);
+    setPassword("");
+    setManualClientId("");
+    setClientData(getClientFormData());
+    setUploadResult(null);
+  }
 
-      {uploadResult ? (
-        <div
-          className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-950"
-          role="status"
-          aria-live="polite"
-        >
-          <p className="font-semibold">
-            {uploadResult.operacao === "updated"
-              ? "Certificado atualizado com sucesso."
-              : "Certificado cadastrado com sucesso."}
-          </p>
-          <p className="mt-1 text-green-900/80">
-            O arquivo PFX atual ja esta disponivel para download interno seguro.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href={`/api/certificados/${uploadResult.id}/arquivo`} className={buttonClass("primary", "min-h-9 px-3 text-xs")}>
-              <Download aria-hidden="true" className="h-3.5 w-3.5" />
-              Baixar certificado
-            </a>
-            <Link href={`/certificados/${uploadResult.id}`} className={buttonClass("secondary", "min-h-9 px-3 text-xs")}>
-              Ver detalhes
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="grid gap-2">
-        <label htmlFor="arquivo" className="text-sm font-medium text-slate-800">
-          Arquivo PFX
+  return <>
+    <form onSubmit={handleSubmit} aria-busy={pending} aria-describedby={error ? "upload-error" : undefined} className={`${spec.root} ${spec.surface} ${styles.card}`}>
+      <div className={styles.row}>
+        <label className={`${styles.drop} ${file ? styles.dropFilled : ""}`}>
+          <FileKey2 size={20} aria-hidden="true" />
+          <span className={styles.dropText}>
+            <strong>{file ? getUploadFileSummary(file) : "Escolher arquivo .pfx"}</strong>
+            <span>{file ? "Clique para trocar" : "Clique ou arraste o certificado aqui"}</span>
+          </span>
+          <input type="file" accept=".pfx" required disabled={pending} className={styles.fileInput}
+            aria-invalid={error === "Selecione um arquivo .pfx."}
+            onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
         </label>
-        <div className="rounded-md border border-dashed border-slate-300 bg-slate-50/50 p-4 transition-colors duration-150 hover:border-blue-300 hover:bg-blue-50/50">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p id="arquivo-summary" className="text-sm font-semibold text-slate-950">
-                {fileSummary}
-              </p>
-              <p id="arquivo-help" className="mt-1 text-xs text-slate-500">
-                Envie um arquivo `.pfx`. A senha é usada apenas para validar e registrar o certificado.
-              </p>
-            </div>
-            <input
-              id="arquivo"
-              name="arquivo"
-              type="file"
-              accept=".pfx"
-              required
-              disabled={pending}
-              aria-invalid={fileMissing}
-              aria-describedby="arquivo-summary arquivo-help"
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                if (error) {
-                  setError(null);
-                }
-              }}
-              className="block max-w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none transition file:mr-4 file:h-10 file:border-0 file:bg-blue-600 file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-            />
+
+        <div className={styles.field}>
+          <span className={styles.labelRow}><label htmlFor="senha">Senha do certificado</label>
+            <HelpTip subject="Senha do certificado">Usada para validar o arquivo. Fica guardada criptografada e não aparece depois.</HelpTip></span>
+          <div className={styles.passwordWrap}>
+            <input id="senha" type={showPassword ? "text" : "password"} required value={password} disabled={pending} autoComplete="off"
+              onChange={(event) => setPassword(event.target.value)} />
+            <Button variant="ghost" size="sm" iconOnly icon={showPassword ? EyeOff : Eye} className={styles.eye}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
+              onClick={() => setShowPassword((current) => !current)} />
           </div>
         </div>
       </div>
 
-      <div className="grid gap-2">
-        <label htmlFor="senha" className="text-sm font-medium text-slate-800">
-          Senha do certificado
-        </label>
-        <div className="relative">
-          <input
-            id="senha"
-            name="senha"
-            type={showPassword ? "text" : "password"}
-            required
-            value={password}
-            disabled={pending}
-            autoComplete="off"
-            aria-describedby="senha-help"
-            onChange={(event) => setPassword(event.target.value)}
-            className={cn(selectClass, "pr-12")}
-          />
-          <button
-            type="button"
-            disabled={pending}
-            aria-label={showPassword ? "Ocultar senha do certificado" : "Mostrar senha do certificado"}
-            aria-controls="senha"
-            aria-pressed={showPassword}
-            onClick={() => setShowPassword((current) => !current)}
-            className={buttonClass("ghost", "absolute right-1.5 top-1.5 h-8 min-h-8 w-8 rounded-lg p-0 text-slate-500")}
-          >
-            {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
-          </button>
-        </div>
-        <p id="senha-help" className="text-xs text-slate-500">
-          A senha real não é exibida depois do cadastro.
-        </p>
-      </div>
-
-      <div className="grid gap-2">
-        <label htmlFor="cliente_id_manual" className="text-sm font-medium text-slate-800">
-          Cliente existente
-        </label>
-        <select
-          id="cliente_id_manual"
-          name="cliente_id_manual"
-          value={manualClientId}
-          disabled={pending}
-          aria-describedby="cliente_id_manual-help"
-          onChange={(event) => handleManualClientChange(event.target.value)}
-          className={inputClass}
-        >
-          <option value="">Criar ou atualizar pelo CNPJ do PFX</option>
-          {clients.map((client) => (
-            <option key={client.id} value={client.id}>
-              {client.nome_razao_social} - {client.cnpj}
-            </option>
-          ))}
+      <div className={styles.field}>
+        <span className={styles.labelRow}><label htmlFor="cliente_id_manual">Cliente</label>
+          <HelpTip subject="Cliente">Escolha um cliente ao renovar ou quando o certificado não trouxer o CNPJ. Sem escolha, o cliente é criado ou atualizado pelo CNPJ do certificado.</HelpTip></span>
+        <select id="cliente_id_manual" value={manualClientId} disabled={pending} onChange={(event) => selectClient(event.target.value)}>
+          <option value="">Identificar pelo CNPJ do certificado</option>
+          {clients.map((client) => <option key={client.id} value={client.id}>
+            {cleanClientName(client.nome_razao_social, client.cnpj) || client.nome_razao_social} · {formatCnpj(client.cnpj)}
+          </option>)}
         </select>
-        <p id="cliente_id_manual-help" className="text-sm text-slate-600">
-          Selecione um cliente quando estiver renovando um cadastro existente ou quando o PFX não informar o CNPJ.
-        </p>
       </div>
 
-      <div className="grid gap-3 border-t border-slate-200 pt-5" aria-labelledby="dados-cliente-title">
-        <div>
-          <h3 id="dados-cliente-title" className="text-sm font-semibold text-slate-950">
-            Dados do cliente
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Esses dados podem ser ajustados depois no detalhe do certificado.
-          </p>
+      <div className={styles.summary}>
+        <div className={styles.summaryText}>
+          <span className={styles.summaryTitle}>Dados do cliente</span>
+          <span>{contactSummary(clientData)}</span>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="grid gap-2">
-            <label htmlFor="nome_razao_social" className="text-sm font-medium text-slate-800">
-              Nome ou razão social <span className="text-slate-500">(obrigatório)</span>
-            </label>
-            <input
-              id="nome_razao_social"
-              name="nome_razao_social"
-              required
-              value={clientData.nome_razao_social}
-              disabled={pending}
-              autoComplete="organization"
-              onChange={(event) => patchClientData({ nome_razao_social: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div className="grid gap-2">
-            <label htmlFor="cnpj_manual" className="text-sm font-medium text-slate-800">
-              CNPJ manual
-            </label>
-            <input
-              id="cnpj_manual"
-              name="cnpj_manual"
-              value={clientData.cnpj_manual}
-              disabled={pending}
-              inputMode="numeric"
-              onChange={(event) => patchClientData({ cnpj_manual: event.target.value })}
-              placeholder="00.000.000/0000-00"
-              aria-describedby="cnpj_manual-help"
-              className={inputClass}
-            />
-            <p id="cnpj_manual-help" className="text-xs text-slate-500">
-              Use quando o certificado não identificar o CNPJ automaticamente.
-            </p>
-          </div>
-          <div className="grid gap-2">
-            <label htmlFor="whatsapp" className="text-sm font-medium text-slate-800">
-              WhatsApp
-            </label>
-            <input
-              id="whatsapp"
-              name="whatsapp"
-              value={clientData.whatsapp}
-              disabled={pending}
-              autoComplete="tel"
-              inputMode="tel"
-              onChange={(event) => patchClientData({ whatsapp: event.target.value })}
-              placeholder="(11) 99999-9999"
-              aria-describedby="whatsapp-help"
-              className={inputClass}
-            />
-            <p id="whatsapp-help" className="text-xs text-slate-500">
-              Opcional. Quando preenchido, pode receber avisos automáticos conforme as configurações.
-            </p>
-          </div>
-          <label className="inline-flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-800 md:col-span-2">
-            <input
-              id="whatsapp_notifications_enabled"
-              name="whatsapp_notifications_enabled"
-              type="checkbox"
-              checked={!clientData.whatsapp_notifications_enabled}
-              disabled={pending}
-              aria-describedby="whatsapp_notifications_enabled-help"
-              onChange={(event) => patchClientData({ whatsapp_notifications_enabled: !event.target.checked })}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-            />
-            <span>
-              Pausar avisos por WhatsApp para este cliente
-              <span id="whatsapp_notifications_enabled-help" className="mt-1 block text-xs font-normal text-slate-500">
-                Os avisos internos para a equipe continuam funcionando normalmente.
-              </span>
-            </span>
-          </label>
-          <div className="grid gap-2">
-            <label htmlFor="responsavel" className="text-sm font-medium text-slate-800">
-              Responsável
-            </label>
-            <input
-              id="responsavel"
-              name="responsavel"
-              value={clientData.responsavel}
-              disabled={pending}
-              autoComplete="name"
-              onChange={(event) => patchClientData({ responsavel: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div className="grid gap-2">
-            <label htmlFor="email" className="text-sm font-medium text-slate-800">
-              E-mail
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={clientData.email}
-              disabled={pending}
-              autoComplete="email"
-              onChange={(event) => patchClientData({ email: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-          <div className="grid gap-2">
-            <label htmlFor="telefone" className="text-sm font-medium text-slate-800">
-              Telefone alternativo
-            </label>
-            <input
-              id="telefone"
-              name="telefone"
-              value={clientData.telefone}
-              disabled={pending}
-              autoComplete="tel"
-              inputMode="tel"
-              onChange={(event) => patchClientData({ telefone: event.target.value })}
-              className={inputClass}
-            />
-          </div>
-        </div>
-        <div className="grid gap-2">
-          <label htmlFor="observacoes" className="text-sm font-medium text-slate-800">
-            Observações
-          </label>
-          <textarea
-            id="observacoes"
-            name="observacoes"
-            rows={3}
-            value={clientData.observacoes}
-            disabled={pending}
-            onChange={(event) => patchClientData({ observacoes: event.target.value })}
-            className={textAreaClass}
-          />
-        </div>
+        <Button variant="secondary" size="sm" icon={Pencil} onClick={openClientDialog} disabled={pending}>Preencher</Button>
       </div>
 
-      {error ? (
-        <div id="upload-error" className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-          {error}
-        </div>
-      ) : null}
+      {error && <p id="upload-error" role="alert" className={styles.error}>{error}</p>}
 
-      <div className="flex flex-wrap justify-end gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className={buttonClass("primary", "h-10")}
-        >
-          {pending ? (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          ) : (
-            <UploadCloud aria-hidden="true" className="h-4 w-4" />
-          )}
-          {pending ? "Enviando certificado" : "Enviar certificado"}
-        </button>
+      <div className={styles.actions}>
+        <Button type="submit" icon={pending ? Loader2 : UploadCloud} disabled={pending}>{pending ? "Enviando" : "Enviar certificado"}</Button>
       </div>
     </form>
-  );
+
+    <dialog ref={clientDialog} className={styles.modal} aria-labelledby="dados-cliente-titulo">
+      <form onSubmit={applyClientDialog} className={styles.modalForm}>
+        <header className={styles.modalHeader}>
+          <h2 id="dados-cliente-titulo">Dados do cliente</h2>
+          <Button variant="ghost" iconOnly icon={X} aria-label="Fechar" onClick={() => clientDialog.current?.close()} />
+        </header>
+        <div className={styles.modalBody}>
+          <label className={styles.field}>Nome ou razão social
+            <input value={draft.nome_razao_social} autoComplete="organization" placeholder="Em branco: usa o nome do certificado"
+              onChange={(event) => patchDraft({ nome_razao_social: event.target.value })} />
+          </label>
+          <label className={styles.field}>CNPJ
+            <input value={draft.cnpj_manual} inputMode="numeric" placeholder="Só se o certificado não trouxer"
+              onChange={(event) => patchDraft({ cnpj_manual: event.target.value })} />
+          </label>
+          <label className={styles.field}>WhatsApp
+            <input value={draft.whatsapp} inputMode="tel" autoComplete="tel" placeholder="(11) 99999-9999"
+              onChange={(event) => patchDraft({ whatsapp: maskPhoneInput(event.target.value) })} />
+          </label>
+          <label className={styles.field}>Telefone alternativo
+            <input value={draft.telefone} inputMode="tel" autoComplete="tel" placeholder="(11) 3333-4444"
+              onChange={(event) => patchDraft({ telefone: maskPhoneInput(event.target.value) })} />
+          </label>
+          <label className={styles.field}>Responsável
+            <input value={draft.responsavel} autoComplete="name" onChange={(event) => patchDraft({ responsavel: event.target.value })} />
+          </label>
+          <label className={styles.field}>E-mail
+            <input type="email" value={draft.email} autoComplete="email" onChange={(event) => patchDraft({ email: event.target.value })} />
+          </label>
+          <label className={`${styles.check} ${styles.full}`}>
+            <input type="checkbox" checked={!draft.whatsapp_notifications_enabled}
+              onChange={(event) => patchDraft({ whatsapp_notifications_enabled: !event.target.checked })} />
+            Pausar avisos por WhatsApp para este cliente
+          </label>
+          <label className={`${styles.field} ${styles.full}`}>Observações
+            <textarea rows={3} value={draft.observacoes} onChange={(event) => patchDraft({ observacoes: event.target.value })} />
+          </label>
+        </div>
+        <footer className={styles.modalFooter}>
+          <Button variant="secondary" onClick={() => clientDialog.current?.close()}>Cancelar</Button>
+          <Button type="submit" icon={Check}>Usar estes dados</Button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog ref={resultDialog} className={styles.modal} aria-labelledby="resultado-titulo">
+      {uploadResult && <div className={styles.modalForm}>
+        <header className={styles.modalHeader}>
+          <h2 id="resultado-titulo">{uploadResult.operacao === "updated" ? "Certificado atualizado" : "Certificado cadastrado"}</h2>
+          <Button variant="ghost" iconOnly icon={X} aria-label="Fechar" onClick={() => resultDialog.current?.close()} />
+        </header>
+        <div className={styles.resultBody}>
+          <p className={styles.resultName}>{cleanClientName(uploadResult.nome_titular, uploadResult.cnpj) || uploadResult.nome_titular}</p>
+          <p>{formatCnpj(uploadResult.cnpj)} · vence em {formatDate(uploadResult.data_vencimento)}</p>
+        </div>
+        <footer className={styles.modalFooter}>
+          <Button variant="secondary" onClick={startOver}>Enviar outro</Button>
+          <a href={`/api/certificados/${uploadResult.id}/arquivo`} className={`${spec.root} ${spec.button}`} data-variant="secondary">
+            <Download size={16} aria-hidden="true" />Baixar
+          </a>
+          <Link href={`/certificados/${uploadResult.id}`} className={`${spec.root} ${spec.button}`} data-variant="primary">Ver certificado</Link>
+        </footer>
+      </div>}
+    </dialog>
+  </>;
 }

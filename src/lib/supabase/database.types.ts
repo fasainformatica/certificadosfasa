@@ -73,6 +73,7 @@ export type Database = {
           whatsapp_notifications_enabled: boolean;
           responsavel: string | null;
           observacoes: string | null;
+          pasta_importacao: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -86,6 +87,7 @@ export type Database = {
           whatsapp_notifications_enabled?: boolean;
           responsavel?: string | null;
           observacoes?: string | null;
+          pasta_importacao?: string | null;
           created_at?: string;
           updated_at?: string;
         };

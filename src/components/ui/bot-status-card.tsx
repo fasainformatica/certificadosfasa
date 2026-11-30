@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { Activity, Bot, Clock3, Send } from "lucide-react";
 
 import { Badge, getBotStatusMeta } from "@/components/ui/status-badge";
@@ -29,27 +30,27 @@ export function BotStatusCard({ online, name, lastSeen, pending, sentToday, fail
       </div>
       <div className="relative mt-4 grid gap-2.5 sm:grid-cols-3">
         <div className="rounded-2xl border border-blue-100/70 bg-blue-50/55 p-3 sm:col-span-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+          <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-slate-500">
             <Clock3 className="h-3.5 w-3.5" /> Última conexão
           </div>
           <p className="mt-2 text-sm font-semibold text-slate-950">
-            {lastSeen ? new Date(lastSeen).toLocaleString("pt-BR") : "Não identificada"}
+            {lastSeen ? formatDateTime(lastSeen) : "Não identificada"}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-100 bg-slate-50/78 p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+          <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-slate-500">
             <Activity className="h-3.5 w-3.5" /> Aguardando
           </div>
           <p className="mt-2 text-sm font-semibold text-slate-950">{pending}</p>
         </div>
         <div className="rounded-2xl border border-slate-100 bg-slate-50/78 p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+          <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-slate-500">
             <Send className="h-3.5 w-3.5" /> Enviadas hoje
           </div>
           <p className="mt-2 text-sm font-semibold text-slate-950">{sentToday}</p>
         </div>
         <div className="rounded-2xl border border-slate-100 bg-slate-50/78 p-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+          <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-slate-500">
             <Bot className="h-3.5 w-3.5" /> Falhas
           </div>
           <p className="mt-2 text-sm font-semibold text-slate-950">{failed}</p>

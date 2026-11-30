@@ -50,7 +50,8 @@ export const uploadCertificateFieldsSchema = z.object({
     .transform((value) => String(value ?? "").replace(/\D/g, ""))
     .transform((value) => (value ? value : null))
     .refine((value) => value === null || value.length === 14, "CNPJ manual deve ter 14 digitos."),
-  nome_razao_social: z.string().trim().min(2, "Informe a razão social do cliente."),
+  // Optional: when empty, the upload uses the holder name read from the PFX.
+  nome_razao_social: z.union([z.string(), z.null(), z.undefined()]).transform((value) => String(value ?? "").trim()),
   email: optionalEmail,
   telefone: optionalText,
   whatsapp: optionalWhatsapp,

@@ -39,7 +39,7 @@
 .form { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 16px; }
 .form > * { max-width: 100%; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; min-width: 0; }
-.field label { color: var(--text-2); font-size: 12px; line-height: 16px; font-weight: 500; }
+.field label { color: var(--text-2); font-size: 13px; line-height: 16px; font-weight: 500; }
 .textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
 .textarea::placeholder { color: var(--text-3); }
 .inline { display: flex; align-items: flex-end; gap: 8px; width: 100%; }

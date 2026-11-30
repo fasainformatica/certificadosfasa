@@ -23,7 +23,6 @@ export default async function NovoCertificadoPage({ searchParams }: NovoCertific
     <section>
       <SectionHeader
         title="Novo certificado"
-        description="Envie o certificado e cadastre os dados do cliente em um único fluxo seguro."
       />
       <UploadCertificateForm clients={clients ?? []} initialClientId={params.cliente_id ?? ""} />
     </section>

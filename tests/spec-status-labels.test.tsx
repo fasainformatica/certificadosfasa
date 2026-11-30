@@ -7,7 +7,7 @@ const expected = {
   validade: [["em_dia", "Em dia", "success"], ["vence_em_breve", "Vence em breve", "warning"], ["vencido", "Vencido", "danger"]],
   renovacao: [["em_acompanhamento", "Em acompanhamento", "neutral"], ["renovado_fasa", "Renovado com a Fasa", "success"], ["renovado_fora", "Renovado fora", "neutral"], ["sem_retorno", "Sem retorno", "warning"], ["pausado", "Pausado", "warning"], ["inativo", "Inativo", "neutral"]],
   aviso: [["na_fila", "Na fila", "info"], ["processando", "Enviando", "info"], ["nova_tentativa", "Nova tentativa", "warning"], ["enviado", "Enviado", "success"], ["falha", "Falha no envio", "danger"], ["cancelado", "Cancelado", "neutral"]],
-  cliente: [["avisos_permitidos", "Avisos permitidos", "success"], ["sem_whatsapp", "Sem WhatsApp", "warning"], ["avisos_desativados", "Avisos desativados", "neutral"]],
+  cliente: [["avisos_permitidos", "Ativos", "success"], ["sem_whatsapp", "Sem WhatsApp", "warning"], ["avisos_desativados", "Pausados", "neutral"]],
   canal: [["configurado", "Configurado", "success"], ["nao_configurado", "Não configurado", "danger"]],
   conexao: [["verificada", "Conectada", "success"], ["nao_verificada", "Ainda não verificada", "warning"], ["falhou", "Falha na conexão", "danger"]],
   automacao: [["habilitada", "Habilitada", "neutral"], ["desligada", "Desligada", "neutral"]],

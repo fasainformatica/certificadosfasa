@@ -113,3 +113,15 @@ export function formatDays(days: number | null | undefined): string {
   if (days < 0) return `Venceu há ${formatCount(-days)} ${days === -1 ? "dia" : "dias"}`;
   return `Vence em ${formatCount(days)} dias`;
 }
+
+/** Input mask for a Brazilian phone while typing: (11) 99999-9999. The server normalizes the value. */
+export function maskPhoneInput(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.length > 11 && digits.startsWith("55")) digits = digits.slice(2);
+  digits = digits.slice(0, 11);
+  if (digits.length <= 2) return digits ? `(${digits}` : "";
+  const area = digits.slice(0, 2);
+  const rest = digits.slice(2);
+  const split = rest.length > 8 ? 5 : 4;
+  return rest.length <= split ? `(${area}) ${rest}` : `(${area}) ${rest.slice(0, split)}-${rest.slice(split)}`;
+}

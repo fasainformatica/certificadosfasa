@@ -90,7 +90,7 @@ export function CertificatePasswordReveal({ certificadoId }: CertificatePassword
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm shadow-slate-950/5 sm:p-5">
+    <section className="border-b border-slate-200 pb-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <h3 className="text-base font-semibold text-slate-950">Senha do certificado</h3>
@@ -101,7 +101,7 @@ export function CertificatePasswordReveal({ certificadoId }: CertificatePassword
         <button
           type="button"
           onClick={toggleExpanded}
-          className={buttonClass(expanded ? "secondary" : "primary")}
+          className={buttonClass("secondary")}
           aria-expanded={expanded}
         >
           {expanded ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
@@ -126,12 +126,12 @@ export function CertificatePasswordReveal({ certificadoId }: CertificatePassword
               aria-describedby="senha_administrativa_certificado-help"
               className={inputClass}
             />
-            <span id="senha_administrativa_certificado-help" className="text-xs font-normal text-slate-500">
-              Essa senha é configurada no Supabase como hash administrativo.
+            <span id="senha_administrativa_certificado-help" className="text-[13px] font-normal text-slate-600">
+              A mesma senha que você usa para entrar no sistema como administrador.
             </span>
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={pending} className={buttonClass("primary")}>
+            <button type="submit" disabled={pending} className={buttonClass("secondary")}>
               {pending ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <KeyRound aria-hidden="true" className="h-4 w-4" />}
               {pending ? "Validando senha" : "Revelar senha"}
             </button>
