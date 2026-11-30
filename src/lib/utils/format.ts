@@ -1,3 +1,5 @@
+import { cleanClientName } from "@/lib/clientes/name";
+
 export function formatCnpj(cnpj: string) {
   const digits = cnpj.replace(/\D/g, "");
 
@@ -6,36 +8,6 @@ export function formatCnpj(cnpj: string) {
   }
 
   return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
-}
-
-export function formatDate(date: string | null) {
-  if (!date) {
-    return "-";
-  }
-
-  return new Date(`${date}T00:00:00`).toLocaleDateString("pt-BR");
-}
-
-export function formatDateTime(date: string | null) {
-  if (!date) {
-    return "-";
-  }
-
-  return new Date(date).toLocaleString("pt-BR");
-}
-
-export function formatDateTimeShort(date: string | null) {
-  if (!date) {
-    return "-";
-  }
-
-  return new Date(date).toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export function formatPhone(value: string | null | undefined) {
@@ -82,29 +54,9 @@ export function formatDisplayName(value: string | null | undefined) {
     return "-";
   }
 
-  const normalized = value
-    .trim()
-    .replace(/_/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^\d{6,}\s+/, "")
-    .replace(/\bsenha\b\s*[:.-]?\s*\S+/gi, "")
-    .replace(/\s+\(\d+\)$/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return normalized || value.trim();
+  return cleanClientName(value) || value.trim();
 }
 
 export function formatCertificateTitle(title: string, cnpj?: string | null) {
-  const trimmed = formatDisplayName(title);
-  const cnpjDigits = cnpj?.replace(/\D/g, "");
-
-  if (cnpjDigits) {
-    const escapedDigits = cnpjDigits.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const formattedCnpj = formatCnpj(cnpjDigits).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const suffixPattern = new RegExp(`\\s*[:\\-]?\\s*(?:${escapedDigits}|${formattedCnpj})\\s*$`);
-    return trimmed.replace(suffixPattern, "").trim() || trimmed;
-  }
-
-  return trimmed.replace(/\s*[:\-]\s*\d{14}\s*$/, "").trim() || trimmed;
+  return cleanClientName(title, cnpj) || title.trim();
 }

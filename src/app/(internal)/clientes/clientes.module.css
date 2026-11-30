@@ -13,3 +13,6 @@
   .tableFrame table th:nth-child(5), .tableFrame table td:nth-child(5) { padding: 0; overflow: hidden; visibility: hidden; }
 }
 @media (min-width: 1280px) { .tableFrame dl > div:has(.responsibleDetail) { display: none; } }
+.headerActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; }

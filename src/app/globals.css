@@ -4,8 +4,8 @@
   --bg: #F6F7F9;
   --background: var(--bg);
   --text: #111827;
-  --text-2: #4B5563;
-  --text-3: #6B7280;
+  --text-2: #374151;
+  --text-3: #4B5563;
   --border: #E5E7EB;
   --surface-hover: #F9FAFB;
   --primary-hover: #1E40AF;
@@ -46,6 +46,11 @@
 }
 
 @theme inline {
+  /* Minimum 13px for text and darker grays for secondary copy. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --color-slate-500: #4B5563;
+  --color-gray-500: #4B5563;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);

@@ -1,3 +1,4 @@
+import { cleanClientName } from "@/lib/clientes/name";
 import "server-only";
 
 import { createHash } from "crypto";
@@ -66,6 +67,8 @@ export type RegisterCertificateUploadInput = {
   clientData: CertificateUploadClientData;
   metadata?: Record<string, unknown>;
   preserveExistingClientData?: boolean;
+  /** Bulk import folder, kept in an internal field instead of the visible notes. */
+  importFolder?: string | null;
 };
 
 export type RegisterCertificateUploadResult = {
@@ -181,6 +184,7 @@ export async function registerCertificateUpload({
   clientData,
   metadata = {},
   preserveExistingClientData = false,
+  importFolder = null,
 }: RegisterCertificateUploadInput) {
   if (buffer.length <= 0) {
     fail("O arquivo enviado esta vazio.", 400, "arquivo_vazio");
@@ -342,7 +346,10 @@ export async function registerCertificateUpload({
   }
 
   const nomeRazaoSocial =
-    effectiveClientData.nome_razao_social.trim() || parsedPfx.nomeTitular || fileName.replace(/\.pfx$/i, "");
+    effectiveClientData.nome_razao_social.trim()
+    || cleanClientName(parsedPfx.nomeTitular, cnpj)
+    || cleanClientName(fileName, cnpj)
+    || "Cliente importado";
   const { data: certificadoId, error: registerError } = await admin.rpc("registrar_upload_certificado", {
     p_cnpj: cnpj,
     p_nome_razao_social: nomeRazaoSocial,
@@ -406,6 +413,11 @@ export async function registerCertificateUpload({
   const savedStatus = registeredCertificate?.status ?? status;
   const operation: CertificateUploadNotificationOperation = existingCertificate ? "updated" : "created";
   const clienteId = registeredCertificate?.cliente_id ?? existingCertificate?.cliente_id ?? null;
+
+  if (importFolder && clienteId) {
+    // Best effort: the import must not fail if this internal field is not available yet.
+    await admin.from("clientes").update({ pasta_importacao: importFolder }).eq("id", clienteId).then(() => null, () => null);
+  }
 
   if (existingCertificate) {
     const { error: renewalStatusError } = await admin

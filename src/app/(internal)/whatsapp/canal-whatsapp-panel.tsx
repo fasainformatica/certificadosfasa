@@ -121,7 +121,7 @@ function QualityPanel({ quality }: Pick<WhatsAppPanelProps, "quality">) {
     {quality && <div className={styles.stack} style={{ gap: 20 }}>
       {quality.limited && <p className={styles.muted}>Foram analisados {formatCount(quality.limited.analyzed)} de {formatCount(quality.limited.total)} clientes.</p>}
       <div className={styles.stats}>
-        <StatInline label="Prontos para envio" value={formatCount(quality.ready)} description="Avisos permitidos e telefone válido" />
+        <StatInline label="Prontos para envio" value={formatCount(quality.ready)} description="Avisos ativos e telefone válido" />
         <StatInline label="Sem telefone" value={<span className={quality.missing ? styles.warningValue : undefined}>{formatCount(quality.missing)}</span>} description="Não recebem aviso" />
         <StatInline label="Formato inválido" value={formatCount(quality.invalid)} description="Revisar DDD e número" />
         <StatInline label="Números repetidos" value={formatCount(quality.repeated)} description={`${formatCount(quality.groups)} ${quality.groups === 1 ? "grupo" : "grupos"}`} />

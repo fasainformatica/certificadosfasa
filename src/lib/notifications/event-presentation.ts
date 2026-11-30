@@ -1,6 +1,7 @@
 import { daysUntilDate } from "@/lib/certificados/status";
 import type { NotificationEventStatus } from "@/lib/supabase/database.types";
-import { formatDate, formatDateTimeShort, formatRelativeExpiration } from "@/lib/utils/format";
+import { formatDate, formatDateTime as formatDateTimeShort } from "@/lib/format";
+import { formatRelativeExpiration } from "@/lib/utils/format";
 
 export type NotificationTone = "blue" | "green" | "amber" | "red" | "slate";
 

@@ -16,7 +16,7 @@ describe("client presentation", () => {
 
   it("descreve status de avisos sem depender somente de cor", () => {
     expect(getClientNoticePresentation({ whatsapp: "11999999999", telefone: null, whatsapp_notifications_enabled: true })).toMatchObject({
-      label: "Avisos permitidos",
+      label: "Ativos",
       tone: "green",
     });
     expect(getClientNoticePresentation({ whatsapp: null, telefone: null, whatsapp_notifications_enabled: true })).toMatchObject({
@@ -24,7 +24,7 @@ describe("client presentation", () => {
       tone: "red",
     });
     expect(getClientNoticePresentation({ whatsapp: "11999999999", telefone: null, whatsapp_notifications_enabled: false })).toMatchObject({
-      label: "Avisos pausados",
+      label: "Pausados",
       tone: "amber",
     });
   });

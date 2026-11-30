@@ -264,12 +264,13 @@ export async function POST(request: NextRequest) {
           password,
           clientData: {
             cnpj_manual: null,
-            nome_razao_social: stripExtension(pfxFile.name) || stripExtension(getBaseName(folder)) || "Cliente importado",
+            // Empty name: the upload falls back to the holder name read from the PFX.
+            nome_razao_social: "",
             email: null,
             telefone: null,
             whatsapp: null,
             responsavel: null,
-            observacoes: `Importado em massa da pasta: ${folder}`,
+            observacoes: null,
           },
           metadata: {
             origem: "importacao_em_massa",
@@ -277,6 +278,7 @@ export async function POST(request: NextRequest) {
             arquivo_senha: passwordFile.name,
           },
           preserveExistingClientData: true,
+          importFolder: folder,
         });
 
         importados.push({

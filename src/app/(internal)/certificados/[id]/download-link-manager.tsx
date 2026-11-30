@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/format";
 import { Ban, Copy, KeyRound, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -190,7 +191,7 @@ export function DownloadLinkManager({ certificadoId, initialLink }: DownloadLink
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5 sm:p-5">
+    <section className="border-b border-slate-200 pb-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
           <h3 className="text-base font-semibold text-slate-950">Link de download</h3>
@@ -236,7 +237,7 @@ export function DownloadLinkManager({ certificadoId, initialLink }: DownloadLink
                   type="button"
                   onClick={createLink}
                   disabled={pendingAction !== null}
-                  className={buttonClass("primary")}
+                  className={buttonClass("secondary")}
                 >
                   {pendingAction === "create" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LinkIcon className="h-4 w-4" />}
                   Criar novo link
@@ -248,7 +249,7 @@ export function DownloadLinkManager({ certificadoId, initialLink }: DownloadLink
               type="button"
               onClick={createLink}
               disabled={pendingAction !== null}
-              className={buttonClass("primary")}
+              className={buttonClass("secondary")}
             >
               {pendingAction === "create" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LinkIcon className="h-4 w-4" />}
               Criar link de download
@@ -266,12 +267,12 @@ export function DownloadLinkManager({ certificadoId, initialLink }: DownloadLink
               Por segurança, a URL completa só é exibida no momento da criação. Recrie o link se precisar copiar novamente.
             </p>
           )}
-          <p className="mt-2 text-xs text-slate-500">
-            Criado em {new Date(link.criado_em).toLocaleString("pt-BR")}
-            {link.usado_em ? `; usado em ${new Date(link.usado_em).toLocaleString("pt-BR")}` : ""}
-            {link.invalidado_em ? `; invalidado em ${new Date(link.invalidado_em).toLocaleString("pt-BR")}` : ""}
+          <p className="mt-2 text-[13px] text-slate-600">
+            Criado em {formatDateTime(link.criado_em)}
+            {link.usado_em ? `; usado em ${formatDateTime(link.usado_em)}` : ""}
+            {link.invalidado_em ? `; invalidado em ${formatDateTime(link.invalidado_em)}` : ""}
           </p>
-          {link.ip_uso ? <p className="mt-1 text-xs text-slate-500">IP de uso: {link.ip_uso}</p> : null}
+          {link.ip_uso ? <p className="mt-1 text-[13px] text-slate-600">IP de uso: {link.ip_uso}</p> : null}
         </div>
       ) : (
         <p className="mt-4 text-sm text-slate-600">Nenhum link criado para este certificado.</p>

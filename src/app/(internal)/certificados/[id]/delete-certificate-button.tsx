@@ -48,7 +48,7 @@ export function DeleteCertificateButton({ certificadoId }: { certificadoId: stri
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-red-200 bg-white p-4 shadow-sm shadow-red-100/60 sm:p-5">
+    <div className="border-t border-slate-200 pt-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h3 className="text-base font-semibold text-red-800">Exclusão administrativa</h3>

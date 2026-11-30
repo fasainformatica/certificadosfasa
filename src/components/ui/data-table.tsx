@@ -15,7 +15,7 @@ export function TableShell({ children, minWidth = "100%" }: { children: ReactNod
 }
 
 export function TableHead({ children }: { children: ReactNode }) {
-  return <thead className="sticky top-0 z-10 border-b border-slate-200 bg-white text-[11px] font-medium uppercase text-slate-500">{children}</thead>;
+  return <thead className="sticky top-0 z-10 border-b border-slate-200 bg-white text-[13px] font-medium uppercase text-slate-500">{children}</thead>;
 }
 
 export function TableBody({ children }: { children: ReactNode }) {

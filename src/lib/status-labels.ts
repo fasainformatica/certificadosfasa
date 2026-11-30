@@ -24,9 +24,9 @@ export const STATUS_LABELS = {
     cancelado: { label: "Cancelado", tone: "neutral" },
   },
   cliente: {
-    avisos_permitidos: { label: "Avisos permitidos", tone: "success" },
+    avisos_permitidos: { label: "Ativos", tone: "success" },
     sem_whatsapp: { label: "Sem WhatsApp", tone: "warning" },
-    avisos_desativados: { label: "Avisos desativados", tone: "neutral" },
+    avisos_desativados: { label: "Pausados", tone: "neutral" },
   },
   canal: {
     configurado: { label: "Configurado", tone: "success" },

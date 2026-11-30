@@ -12,7 +12,8 @@ import {
   getBulkImportNoBatchMessage,
   getBulkImportProgressLabel,
 } from "@/lib/certificados/bulk-import-presentation";
-import { formatCnpj, formatDate } from "@/lib/utils/format";
+import { formatDate } from "@/lib/format";
+import { formatCnpj } from "@/lib/utils/format";
 
 type ImportItem = {
   pasta: string;
