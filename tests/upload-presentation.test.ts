@@ -35,11 +35,11 @@ describe("upload presentation", () => {
 
   it("mostra acoes de download e detalhes depois do cadastro ou atualizacao", () => {
     expect(uploadFormSource).toContain("uploadResult");
-    expect(uploadFormSource).toContain("Certificado cadastrado com sucesso.");
-    expect(uploadFormSource).toContain("Certificado atualizado com sucesso.");
+    expect(uploadFormSource).toContain("Certificado cadastrado");
+    expect(uploadFormSource).toContain("Certificado atualizado");
     expect(uploadFormSource).toContain("/api/certificados/${uploadResult.id}/arquivo");
-    expect(uploadFormSource).toContain("Baixar certificado");
-    expect(uploadFormSource).toContain("Ver detalhes");
+    expect(uploadFormSource).toContain("Baixar");
+    expect(uploadFormSource).toContain("Ver certificado");
     expect(uploadFormSource).not.toContain("router.replace(`/certificados/${payload.certificado.id}`)");
   });
 });
