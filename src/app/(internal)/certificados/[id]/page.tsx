@@ -12,7 +12,8 @@ import { getAcompanhamento } from "@/lib/certificados/acompanhamento";
 import { isCertificateRenewalStatus } from "@/lib/certificados/renewal-status";
 import { calculateCertificateStatus, daysUntilDate } from "@/lib/certificados/status";
 import { cleanClientName } from "@/lib/clientes/name";
-import { formatCnpj, formatDate, formatDateTime, formatPhone } from "@/lib/format";
+import { visibleClientNotes } from "@/lib/clientes/name";
+import { formatCnpj, formatDate, formatPhone } from "@/lib/format";
 import { SETTINGS_ID } from "@/lib/notifications/engine";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -120,30 +121,18 @@ export default async function CertificadoDetalhePage({ params }: CertificadoDeta
             { id: "whatsapp", label: "WhatsApp", value: formatPhone(phone) },
             { id: "responsavel", label: "Responsável", value: client.responsavel?.trim() || "Não informado" },
             { id: "email", label: "E-mail", value: client.email?.trim() || "Não informado" },
-            ...(client.observacoes?.trim() ? [{ id: "obs", label: "Observações", value: client.observacoes }] : []),
+            ...(visibleClientNotes(client.observacoes) ? [{ id: "obs", label: "Observações", value: visibleClientNotes(client.observacoes) }] : []),
           ]} /> : <p className={styles.muted}>Nenhum cliente vinculado.</p>}
         </Panel>
       </div>
 
-      <Disclosure title="Avançado" storageKey={`certificado-avancado`} defaultOpen={false}>
+      {canManage && <Disclosure title="Avançado" description="Senha do certificado, link de download para o cliente e exclusão" storageKey="certificado-avancado" defaultOpen={false}>
         <div className={styles.advanced}>
-          {canManage && <CertificatePasswordReveal certificadoId={id} />}
-          {canManage && <DownloadLinkManager certificadoId={id} initialLink={activeLink ?? null} />}
-          <div>
-            <h3 className={styles.subtitle}>Dados técnicos</h3>
-            <KeyValueList items={[
-              { id: "titular", label: "Titular no certificado", value: certificado.nome_titular },
-              { id: "cnpj", label: "CNPJ do certificado", value: formatCnpj(certificado.cnpj) },
-              { id: "emissao", label: "Emissão", value: formatDate(certificado.data_emissao) },
-              { id: "upload", label: "Último envio", value: formatDateTime(certificado.ultimo_upload_em) },
-              { id: "cadastro", label: "Cadastro", value: formatDateTime(certificado.created_at) },
-              { id: "arquivo", label: "Arquivo original", value: certificado.nome_arquivo_original },
-              { id: "hash", label: "Identificador do arquivo", value: <code className={styles.code}>{certificado.hash_arquivo}</code> },
-            ]} />
-          </div>
-          {canManage && <DeleteCertificateButton certificadoId={id} />}
+          <CertificatePasswordReveal certificadoId={id} />
+          <DownloadLinkManager certificadoId={id} initialLink={activeLink ?? null} />
+          <DeleteCertificateButton certificadoId={id} />
         </div>
-      </Disclosure>
+      </Disclosure>}
     </section>
   );
 }

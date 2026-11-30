@@ -16,3 +16,4 @@
 .headerActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tableWrap { overflow-x: auto; }
 .tableWrap table { width: 100%; }
+.tableWrap th { position: static; }

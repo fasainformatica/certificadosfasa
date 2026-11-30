@@ -9,7 +9,7 @@ import { canManageOperationalData } from "@/lib/auth/permissions";
 import { requireInternalUser } from "@/lib/auth/rbac";
 import { CERTIFICATE_RENEWAL_STATUS_LABEL, isCertificateRenewalStatus } from "@/lib/certificados/renewal-status";
 import { getClientListNoticeStatus, getClientPreferredPhone } from "@/lib/clientes/list-presentation";
-import { cleanClientName } from "@/lib/clientes/name";
+import { cleanClientName, visibleClientNotes } from "@/lib/clientes/name";
 import { readClientDetail, readClientSentNotices } from "@/lib/clientes/read";
 import { formatCnpj, formatDate, formatDateTime, formatDays, formatMaskedPhone, formatPhone } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -53,7 +53,7 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
           { id: "responsible", label: "Responsável", value: client.responsavel?.trim() || "Não informado" },
           { id: "email", label: "E-mail", value: client.email?.trim() || "Não informado" },
           ...(client.telefone?.trim() && client.telefone.replace(/\D/g, "") !== client.whatsapp?.replace(/\D/g, "") ? [{ id: "telephone", label: "Telefone", value: formatPhone(client.telefone) }] : []),
-          ...(client.observacoes?.trim() ? [{ id: "obs", label: "Observações", value: client.observacoes }] : []),
+          ...(visibleClientNotes(client.observacoes) ? [{ id: "obs", label: "Observações", value: visibleClientNotes(client.observacoes) }] : []),
           { id: "updated", label: "Última atualização", value: formatDateTime(client.updated_at) },
         ]} />
       </Panel>

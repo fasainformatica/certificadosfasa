@@ -34,3 +34,8 @@ export function cleanClientName(value: string | null | undefined, cnpj?: string 
 
   return name;
 }
+
+/** Client notes without the old bulk-import folder line, which belongs to an internal field. */
+export function visibleClientNotes(value: string | null | undefined): string {
+  return (value ?? "").replace(/^Importado em massa da pasta: .*$/gm, "").trim();
+}
