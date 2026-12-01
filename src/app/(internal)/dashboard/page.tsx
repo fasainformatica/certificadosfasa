@@ -1,17 +1,12 @@
 import Link from "next/link";
 
-import { canAccessAdminOnlyArea } from "@/lib/auth/permissions";
 import { requireInternalUser } from "@/lib/auth/rbac";
 import { getCertificateStatusReferenceDates } from "@/lib/certificados/status";
 import { cleanClientName } from "@/lib/clientes/name";
-import { formatCount, formatDate, formatRelative } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 import { lerCertificadosEmOperacao, lerCertificadosForaDoAcompanhamento, lerMetricasOperacao } from "@/lib/metricas/operacao";
-import { SETTINGS_ID } from "@/lib/notifications/engine";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getActiveNotificationProvider, getEuAtendoConfigStatus } from "@/lib/whatsapp/euatendo/config";
-import { getWhatsAppExtensionConfigStatus } from "@/lib/whatsapp/extension/config";
-import { hasRecentExtensionContact } from "@/lib/whatsapp/extension/heartbeat";
-import { WHATSAPP_EXTENSION_PROVIDER } from "@/lib/whatsapp/providers";
+import { getActiveNotificationProvider } from "@/lib/whatsapp/euatendo/config";
 
 import styles from "./dashboard.module.css";
 
@@ -92,21 +87,14 @@ function PhoneIcon() {
 }
 
 export default async function DashboardPage() {
-  const user = await requireInternalUser();
+  await requireInternalUser();
   const admin = createSupabaseAdminClient();
   const provider = getActiveNotificationProvider();
-  const extension = provider === WHATSAPP_EXTENSION_PROVIDER ? getWhatsAppExtensionConfigStatus() : null;
-  const [m, operation, settings] = await Promise.all([
+  const [m, operation] = await Promise.all([
     loadMetrics(admin).catch(() => null),
     lerMetricasOperacao(admin, provider).catch(() => null),
-    admin.from("notification_settings").select("enabled").eq("id", SETTINGS_ID).maybeSingle(),
   ]);
-  const automationOn = settings.data?.enabled === true && (extension ? extension.enabled && extension.tokenConfigured : getEuAtendoConfigStatus().enabled);
-  const signalAt = operation?.state?.updated_at ?? null;
-  const connected = provider === WHATSAPP_EXTENSION_PROVIDER ? hasRecentExtensionContact(signalAt) : automationOn;
   const failed = operation?.failed ?? null;
-  const channelHref = canAccessAdminOnlyArea(user.role) ? "/whatsapp" : "/notificacoes";
-  const status = !automationOn ? "Automação desligada" : connected ? "WhatsApp ativo" : "WhatsApp sem sinal";
 
   if (!m) {
     return <section className={styles.page}><div className={styles.band}><div className={styles.inner}><h1 className={styles.title}>Visão geral</h1>
@@ -125,7 +113,7 @@ export default async function DashboardPage() {
   ].filter((item) => item !== null);
 
   return (
-    <section className={styles.page}>
+    <section className={styles.page} data-page="dashboard">
       <div className={styles.band}>
         <div className={styles.inner}>
           <div className={styles.bandTop}>
@@ -133,16 +121,6 @@ export default async function DashboardPage() {
               <h1 className={styles.title}>Visão geral</h1>
               <p className={styles.subtitle}>{formatCount(m.total)} certificados · {longDate.format(new Date())}</p>
             </div>
-            <Link href={channelHref} className={styles.signal} data-ok={connected && automationOn}>
-              <span className={styles.signalDot} aria-hidden="true" />
-              <span className={styles.signalName}>{status}</span>
-              <span>
-                {signalAt ? `sinal ${formatRelative(signalAt)}` : "sem sinal registrado"}
-                {operation?.sentToday != null ? ` · ${plural(operation.sentToday, "enviado", "enviados")} hoje` : ""}
-                {operation?.queue ? ` · ${formatCount(operation.queue.total)} na fila` : ""}
-                {operation?.lastSentAt ? ` · último envio ${formatRelative(operation.lastSentAt)}` : ""}
-              </span>
-            </Link>
           </div>
 
           {m.noPhone > 0 && <div className={styles.reach}>
