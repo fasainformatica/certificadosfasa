@@ -130,7 +130,7 @@ export async function lerCertificadosEmOperacao(admin: AdminClient) {
     .select("dias_aviso_vencimento").eq("id", SETTINGS_ID).maybeSingle();
   if (error) unavailable();
   const readPage = (from: number) => admin.from("certificados")
-    .select("id, cnpj, nome_titular, data_vencimento, status, renovacao_status, clientes(nome_razao_social)")
+    .select("id, cnpj, nome_titular, data_vencimento, status, renovacao_status, clientes(nome_razao_social, whatsapp, telefone)")
     .neq("status", "invalido").in("renovacao_status", [...PLANNABLE_CERTIFICATE_RENEWAL_STATUSES])
     .order("data_vencimento", { ascending: true }).order("id", { ascending: true }).range(from, from + 499);
   const first = await readPage(0);
@@ -142,6 +142,14 @@ export async function lerCertificadosEmOperacao(admin: AdminClient) {
     certificates.push(...page.data);
   }
   return { certificates, warningDays: settings?.dias_aviso_vencimento ?? [30, 15, 7], timezone: TIMEZONE };
+}
+
+/** Certificates out of the follow-up (sem_retorno, renovou_externo, nao_renovar, cliente_inativo); validity is still a fact. */
+export async function lerCertificadosForaDoAcompanhamento(admin: AdminClient) {
+  const { data, error } = await admin.from("certificados").select("data_vencimento, renovacao_status")
+    .neq("status", "invalido").not("renovacao_status", "in", `(${PLANNABLE_CERTIFICATE_RENEWAL_STATUSES.join(",")})`);
+  if (error || !data) unavailable();
+  return data;
 }
 
 /** X09: display-only label override; provider identifiers and backend mappings stay unchanged. */
