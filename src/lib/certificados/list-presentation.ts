@@ -6,7 +6,7 @@ export type CertificateSituation = StatusValue<"validade"> | "invalido" | "";
 export type CertificateRenewalSelection = StatusValue<"renovacao"> | "pausado_inativo" | "";
 export type CertificateListParams = {
   situacao?: string; status?: string; renovacao?: string; q?: string;
-  page?: string; pageSize?: string; ordem?: string;
+  page?: string; pageSize?: string; ordem?: string; mes?: string;
 };
 const validityAliases: Record<string, CertificateSituation> = {
   ativo: "em_dia", vencendo: "vence_em_breve", vencido: "vencido", invalido: "invalido",
@@ -33,14 +33,17 @@ export function parseCertificateListParams(params: CertificateListParams) {
   const renewal = renewalAliases[params.renovacao ?? ""] ?? "";
   const search = params.q?.trim().replace(/[%,().]/g, "") ?? "";
   const direction: "asc" | "desc" = params.ordem === "desc" ? "desc" : "asc";
+  // Expiration month (YYYY-MM), used by the overview chart.
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mes ?? "") ? params.mes! : "";
   const query = new URLSearchParams();
   if (situation) query.set("situacao", situation);
   if (renewal) query.set("renovacao", renewal);
   if (search) query.set("q", search);
+  if (month) query.set("mes", month);
   if (params.page) query.set("page", params.page);
   if (params.pageSize) query.set("pageSize", params.pageSize);
   if (direction === "desc") query.set("ordem", direction);
-  return { situation, renewal, search, direction, query: query.toString(), hasFilters: Boolean(situation || renewal || search) };
+  return { situation, renewal, search, month, direction, query: query.toString(), hasFilters: Boolean(situation || renewal || search || month) };
 }
 
 type FilterableQuery = {
@@ -92,4 +95,10 @@ export function certificateListHref(query: string, changes: Record<string, strin
     if (value === null) params.delete(name); else params.set(name, value);
   }
   return `/certificados${params.size ? `?${params.toString()}` : ""}`;
+}
+
+/** First day of the month and of the next one, for a YYYY-MM filter. */
+export function monthRange(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  return { from: `${month}-01`, to: new Date(Date.UTC(year, value, 1)).toISOString().slice(0, 10) };
 }
