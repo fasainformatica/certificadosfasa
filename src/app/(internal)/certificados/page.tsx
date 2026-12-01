@@ -8,7 +8,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { canManageOperationalData } from "@/lib/auth/permissions";
 import { requireInternalUser } from "@/lib/auth/rbac";
 import { wasCertificateRenewed } from "@/lib/certificados/renewal";
-import { applyCertificateRenewal, applyCertificateSituation, parseCertificateListParams, type CertificateListParams } from "@/lib/certificados/list-presentation";
+import { applyCertificateRenewal, applyCertificateSituation, monthRange, parseCertificateListParams, type CertificateListParams } from "@/lib/certificados/list-presentation";
 import { calculateCertificateStatus, getCertificateStatusReferenceDates } from "@/lib/certificados/status";
 import { formatCount } from "@/lib/format";
 import { parsePagination } from "@/lib/pagination";
@@ -44,6 +44,10 @@ export default async function CertificadosPage({ searchParams }: { searchParams:
     .range(pagination.from, pagination.to);
   query = applyCertificateSituation(query, filters.situation, today, warningDate);
   query = applyCertificateRenewal(query, filters.renewal);
+  if (filters.month) {
+    const range = monthRange(filters.month);
+    query = query.gte("data_vencimento", range.from).lt("data_vencimento", range.to);
+  }
   let searchError = false;
   if (filters.search) {
     // Search linked names without hiding certificates that only match the holder.

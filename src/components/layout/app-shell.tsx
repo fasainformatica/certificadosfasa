@@ -50,13 +50,13 @@ export function AppShell({ user, children }: AppShellProps) {
       </aside>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <header data-shell-header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
           <div className="flex h-16 w-full items-center justify-between gap-3 px-4 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <AppNavigation items={visibleNavigation} mobileOnly />
-              <span className="text-[13px] leading-[18px] text-[var(--text-3)]">Painel administrativo</span>
+              <span data-shell-label className="text-[13px] leading-[18px] text-[var(--text-3)]">Painel administrativo</span>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div data-shell-actions className="flex shrink-0 items-center gap-2">
             <InternalNotificationsMenu />
             <LogoutButton />
             </div>

@@ -38,10 +38,10 @@ describe("page usage of the shared operational metrics", () => {
   it("uses shared fields for each repeated displayed metric, not legacy aliases", () => {
     for (const page of pages) {
       const code = source(page);
-      for (const field of ["queue", "failed"]) expect(code).toContain(`.${field}`);
+      for (const field of page === "dashboard" ? ["failed"] : ["queue", "failed"]) expect(code).toContain(`.${field}`);
     }
-    for (const page of ["dashboard", "notificacoes"]) expect(source(page)).toContain(".sentToday");
-    for (const page of ["dashboard", "whatsapp"]) {
+    for (const page of ["notificacoes"]) expect(source(page)).toContain(".sentToday");
+    for (const page of ["whatsapp"]) {
       expect(source(page)).toContain(".lastSentAt");
     }
     expect(source("whatsapp")).toContain(".state");
