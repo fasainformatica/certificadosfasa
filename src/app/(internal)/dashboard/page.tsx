@@ -1,13 +1,13 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { LazyDonutChart, LazyExpirationBarChart } from "@/components/ui/lazy-dashboard-charts";
+import { LazyExpirationBarChart } from "@/components/ui/lazy-dashboard-charts";
 import { AlertBanner, KeyValueList, KpiCard, KpiGrid, Panel, StatusBadge } from "@/components/ui/spec";
 import { canAccessAdminOnlyArea } from "@/lib/auth/permissions";
 import { requireInternalUser } from "@/lib/auth/rbac";
 import { calculateCertificateStatus, getCertificateStatusReferenceDates } from "@/lib/certificados/status";
 import { formatCnpj, formatCount, formatDate, formatDateTime, formatDays, formatRelative } from "@/lib/format";
-import { getOperationProviderLabel, lerCertificadosEmOperacao, lerMetricasOperacao } from "@/lib/metricas/operacao";
+import { getOperationProviderLabel, lerCertificadosEmOperacao, lerCertificadosForaDoAcompanhamento, lerMetricasOperacao } from "@/lib/metricas/operacao";
 import { SETTINGS_ID } from "@/lib/notifications/engine";
 import { getStatusLabel } from "@/lib/status-labels";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -30,8 +30,11 @@ function getActiveWhatsAppAutomationStatus() {
 }
 
 async function loadDashboardMetrics(admin: AdminClient) {
-  const { certificates, warningDays, timezone } = await lerCertificadosEmOperacao(admin);
+  const [{ certificates, warningDays, timezone }, outside] = await Promise.all([
+    lerCertificadosEmOperacao(admin), lerCertificadosForaDoAcompanhamento(admin),
+  ]);
   const { today, warningDays: maxWarningDays } = getCertificateStatusReferenceDates(warningDays, timezone);
+  const outsideExpired = outside.filter((item) => item.data_vencimento < today);
   const mappedCertificates = certificates.map((certificate) => ({
     ...certificate,
     dias_restantes: Math.round(
@@ -44,6 +47,11 @@ async function loadDashboardMetrics(admin: AdminClient) {
     ok: mappedCertificates.filter((item) => item.status === "ativo").length,
     warning: mappedCertificates.filter((item) => item.status === "vencendo").length,
     expired: mappedCertificates.filter((item) => item.status === "vencido").length,
+    outside: outside.length,
+    outsideExpired: outsideExpired.length,
+    outsideExpiredNoReply: outsideExpired.filter((item) => item.renovacao_status === "sem_retorno").length,
+    // Without any phone the client cannot get the WhatsApp notice for this certificate.
+    noPhone: mappedCertificates.filter((item) => !item.clientes?.whatsapp?.trim() && !item.clientes?.telefone?.trim()).length,
   };
   return {
     ...counts,
@@ -58,6 +66,7 @@ async function loadDashboardMetrics(admin: AdminClient) {
       { name: "0\u20137 dias", value: mappedCertificates.filter((item) => item.dias_restantes >= 0 && item.dias_restantes <= 7).length, color: "var(--chart-warn)" },
       { name: "8\u201315 dias", value: mappedCertificates.filter((item) => item.dias_restantes > 7 && item.dias_restantes <= 15).length, color: "var(--chart-neutral)" },
       { name: "16\u201330 dias", value: mappedCertificates.filter((item) => item.dias_restantes > 15 && item.dias_restantes <= 30).length, color: "var(--chart-neutral)" },
+      { name: "31\u201360 dias", value: mappedCertificates.filter((item) => item.dias_restantes > 30 && item.dias_restantes <= 60).length, color: "var(--chart-neutral)" },
     ],
     attention: mappedCertificates.filter((item) => item.dias_restantes >= 0 && item.dias_restantes <= 30)
       .sort((left, right) => left.dias_restantes - right.dias_restantes).slice(0, 5),
@@ -69,14 +78,12 @@ export default async function DashboardPage() {
   const canAccessWhatsapp = canAccessAdminOnlyArea(user.role);
   const admin = createSupabaseAdminClient();
   const whatsappAutomation = getActiveWhatsAppAutomationStatus();
-  const [metrics, operation, notificationSettingsResult, inactiveResult] = await Promise.all([
+  const [metrics, operation, notificationSettingsResult] = await Promise.all([
     loadDashboardMetrics(admin).catch(() => null),
     lerMetricasOperacao(admin, whatsappAutomation.activeProvider).catch(() => null),
     admin.from("notification_settings").select("enabled").eq("id", SETTINGS_ID).maybeSingle(),
-    admin.from("certificados").select("id", { count: "exact" }).eq("renovacao_status", "cliente_inativo").limit(0),
   ]);
   const automationEnabled = whatsappAutomation.enabled && notificationSettingsResult.data?.enabled === true;
-  const inactive = inactiveResult.error ? null : inactiveResult.count;
   const failed = operation?.failed ?? null;
   const lastSentUnavailable = !operation || operation.unavailable.includes("lastSentAt");
   const operationalCount = (value: number | null | undefined) => value == null ? "Indisponível" : formatCount(value);
@@ -93,12 +100,14 @@ export default async function DashboardPage() {
 
       <KpiGrid>
         <KpiCard label="Certificados ativos" value={metrics?.active ?? null} state={metrics ? "ok" : "error"}
-          description={inactive == null ? "Indisponível" : inactive === 0 ? "Todos em acompanhamento" : `${formatCount(inactive)} inativos fora do acompanhamento`} href="/certificados?renovacao=em_acompanhamento" />
-        <KpiCard label="Em dia" value={metrics?.ok ?? null} state={metrics ? "ok" : "error"} description="Fora da janela de aviso" href="/certificados?situacao=em_dia&renovacao=em_acompanhamento" />
+          description={!metrics ? "Indisponível" : metrics.outside === 0 ? "Todos em acompanhamento" : `${formatCount(metrics.outside)} fora do acompanhamento`} href="/certificados?renovacao=acompanhamento" />
+        <KpiCard label="Em dia" value={metrics?.ok ?? null} state={metrics ? "ok" : "error"} description="Fora da janela de aviso" href="/certificados?situacao=em_dia&renovacao=acompanhamento" />
         <KpiCard label="Vencem em breve" value={metrics?.warning ?? null} state={metrics ? "ok" : "error"}
-          description={metrics ? `Nos próximos ${formatCount(metrics.warningDays)} dias` : "Dentro da janela configurada"} tone="warning" href="/certificados?situacao=vence_em_breve&renovacao=em_acompanhamento" />
-        <KpiCard label="Vencidos" value={metrics?.expired ?? null} state={metrics ? "ok" : "error"} description="Validade encerrada" tone="danger" href="/certificados?situacao=vencido&renovacao=em_acompanhamento" />
-        <KpiCard label="Avisos para hoje" value={operation?.queue?.total ?? null} state={operation?.queue ? "ok" : "error"} description="Programados até hoje" href="/notificacoes?aba=hoje" />
+          description={metrics ? `Nos próximos ${formatCount(metrics.warningDays)} dias` : "Dentro da janela configurada"} tone="warning" href="/certificados?situacao=vence_em_breve&renovacao=acompanhamento" />
+        <KpiCard label="Vencidos" value={metrics?.expired ?? null} state={metrics ? "ok" : "error"}
+          description={metrics?.outsideExpired ? `Mais ${formatCount(metrics.outsideExpired)} fora do acompanhamento` : "Validade encerrada"} tone="danger" href="/certificados?situacao=vencido&renovacao=acompanhamento" />
+        <KpiCard label="Na fila para hoje" value={operation?.queue?.total ?? null} state={operation?.queue ? "ok" : "error"}
+          description={operation?.sentToday == null ? "Envios de hoje indisponíveis" : `${formatCount(operation.sentToday)} ${operation.sentToday === 1 ? "enviado" : "enviados"} hoje`} href="/notificacoes?aba=hoje" />
         <KpiCard label="Falhas de envio" value={failed} state={failed == null ? "error" : "ok"} description="Aguardando revisão" tone="danger" href="/notificacoes?aba=falhas" />
       </KpiGrid>
 
@@ -106,22 +115,35 @@ export default async function DashboardPage() {
         <strong className="font-semibold">{formatCount(failed)} {failed === 1 ? "envio com falha" : "envios com falha"}</strong> {failed === 1 ? "aguarda" : "aguardam"} revisão antes do próximo disparo.
       </AlertBanner>}
 
+      {metrics && metrics.outsideExpiredNoReply > 0 && <AlertBanner tone="warning" link={{ href: "/certificados?situacao=vencido&renovacao=sem_retorno", label: "Ver sem retorno" }}>
+        <strong className="font-semibold">{formatCount(metrics.outsideExpiredNoReply)} {metrics.outsideExpiredNoReply === 1 ? "certificado vencido" : "certificados vencidos"}</strong> de clientes sem retorno, fora dos avisos automáticos.
+      </AlertBanner>}
+
       <div className="grid grid-cols-12 items-stretch gap-4">
-        <div className="col-span-12 min-w-0 [&>section]:h-full xl:col-span-5">
-          <Panel title="Certificados por situação" description="Distribuição pela data de vencimento.">
-            {metrics ? <div className="flex min-h-[220px] items-center"><LazyDonutChart data={metrics.statusChart} total={metrics.active} /></div> : <div className="min-h-[220px] p-8 text-center text-[13px] leading-5 text-text-3"><p>Indisponível</p><p>Não foi possível carregar.</p>{retry}</div>}
+        <div className="col-span-12 min-w-0 [&>section]:h-full xl:col-span-7">
+          <Panel title="Vencimentos nos próximos 60 dias">
+            {metrics ? <LazyExpirationBarChart data={metrics.expirationChart} /> : <div className="min-h-[220px] p-8 text-center text-[13px] leading-5 text-text-3"><p>Indisponível</p><p>Não foi possível carregar.</p>{retry}</div>}
           </Panel>
         </div>
-        <div className="col-span-12 min-w-0 [&>section]:h-full xl:col-span-7">
-          <Panel title="Vencimentos nos próximos 30 dias" description="Certificados por prazo até o vencimento.">
-            {metrics ? <LazyExpirationBarChart data={metrics.expirationChart} /> : <div className="min-h-[220px] p-8 text-center text-[13px] leading-5 text-text-3"><p>Indisponível</p><p>Não foi possível carregar.</p>{retry}</div>}
+        <div className="col-span-12 min-w-0 [&>section]:h-full xl:col-span-5">
+          <Panel title="Avisos e WhatsApp" actions={canAccessWhatsapp ? <Link href="/whatsapp" aria-label={`Estado da conexão: ${getStatusLabel("conexao", connection).label}`}><StatusBadge domain="conexao" status={connection} /></Link> : <StatusBadge domain="conexao" status={connection} />}>
+            <KeyValueList items={[
+              { id: "queue", label: "Na fila agora", value: operationalCount(operation?.queue?.total), href: "/notificacoes?aba=fila" },
+              { id: "noPhone", label: "Sem telefone, sem aviso", value: metrics ? formatCount(metrics.noPhone) : "Indisponível", secondary: metrics ? `de ${formatCount(metrics.active)} certificados acompanhados` : undefined, href: "/clientes?contato=sem_contato" },
+              { id: "lastSentAt", label: "Último envio", value: lastSentUnavailable ? "Indisponível" : operation.lastSentAt ? formatDateTime(operation.lastSentAt) : "Sem medições", secondary: !lastSentUnavailable && operation.lastSentAt ? formatRelative(operation.lastSentAt) : undefined },
+              { id: "channel", label: "Canal", value: whatsappAutomation.label },
+              { id: "automation", label: "Automação", value: notificationSettingsResult.error ? "Indisponível" : getStatusLabel("automacao", automationEnabled ? "habilitada" : "desligada").label },
+            ]} />
+            {canAccessWhatsapp && <footer className="-mx-5 -mb-5 mt-5 border-t border-border px-5 py-4">
+              <Link href="/whatsapp" className="text-sm font-medium text-primary hover:underline">Abrir automação do WhatsApp</Link>
+            </footer>}
           </Panel>
         </div>
       </div>
 
       <div className="grid grid-cols-12 items-start gap-4">
-        <div className="col-span-12 min-w-0 xl:col-span-7">
-          <Panel title="Vencimentos para acompanhar" flush actions={<Link href="/certificados?situacao=vence_em_breve&renovacao=em_acompanhamento" className="shrink-0 text-sm font-medium text-primary hover:underline">Ver todos</Link>}
+        <div className="col-span-12 min-w-0">
+          <Panel title="Vencimentos para acompanhar" flush actions={<Link href="/certificados?situacao=vence_em_breve&renovacao=acompanhamento" className="shrink-0 text-sm font-medium text-primary hover:underline">Ver todos</Link>}
             state={!metrics ? "error" : metrics.attention.length === 0 ? "empty" : "ok"} emptyMessage="Nenhum certificado vence nos próximos 30 dias.">
             {metrics?.attention.map((certificate) => {
               const title = formatCertificateTitle(certificate.nome_titular, certificate.cnpj);
@@ -138,21 +160,6 @@ export default async function DashboardPage() {
             })}
           </Panel>
           {!metrics && <div className="mt-2 text-[13px]">{retry}</div>}
-        </div>
-        <div className="col-span-12 min-w-0 xl:col-span-5">
-          <Panel title="Avisos e WhatsApp" actions={canAccessWhatsapp ? <Link href="/whatsapp" aria-label={`Estado da conexão: ${getStatusLabel("conexao", connection).label}`}><StatusBadge domain="conexao" status={connection} /></Link> : <StatusBadge domain="conexao" status={connection} />}>
-            <KeyValueList items={[
-              { id: "queue", label: "Na fila agora", value: operationalCount(operation?.queue?.total), href: "/notificacoes?aba=fila" },
-              { id: "failed", label: "Falhas aguardando revisão", value: operationalCount(failed), href: "/notificacoes?aba=falhas" },
-              { id: "sentToday", label: "Enviadas hoje", value: operationalCount(operation?.sentToday) },
-              { id: "lastSentAt", label: "Último envio", value: lastSentUnavailable ? "Indisponível" : operation.lastSentAt ? formatDateTime(operation.lastSentAt) : "Sem medições", secondary: !lastSentUnavailable && operation.lastSentAt ? formatRelative(operation.lastSentAt) : undefined },
-              { id: "channel", label: "Canal", value: whatsappAutomation.label },
-              { id: "automation", label: "Automação", value: notificationSettingsResult.error ? "Indisponível" : getStatusLabel("automacao", automationEnabled ? "habilitada" : "desligada").label },
-            ]} />
-            {canAccessWhatsapp && <footer className="-mx-5 -mb-5 mt-5 border-t border-border px-5 py-4">
-              <Link href="/whatsapp" className="text-sm font-medium text-primary hover:underline">Abrir automação do WhatsApp</Link>
-            </footer>}
-          </Panel>
         </div>
       </div>
     </section>
