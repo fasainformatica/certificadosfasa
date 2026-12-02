@@ -75,6 +75,8 @@ export default async function CertificadoDetalhePage({ params }: CertificadoDeta
     || cleanClientName(certificado.nome_titular, certificado.cnpj)
     || formatCnpj(certificado.cnpj);
 
+  // Expired or close to expiring: renewing is the job, downloading comes second.
+  const renewFirst = status === "vencido" || status === "vencendo";
   return (
     <section className={styles.page}>
       <header className={`${spec.root} ${spec.surface} ${styles.summary}`}>
@@ -91,12 +93,12 @@ export default async function CertificadoDetalhePage({ params }: CertificadoDeta
         </div>
         {canManage && (
           <div className={styles.actions}>
-            <a href={`/api/certificados/${id}/arquivo`} className={`${spec.root} ${spec.button}`} data-variant="primary">
-              <Download size={16} aria-hidden="true" />Baixar certificado
-            </a>
-            <Link href={`/certificados/novo?cliente_id=${client?.id ?? ""}`} className={`${spec.root} ${spec.button}`} data-variant="secondary">
+            <Link href={`/certificados/novo?cliente_id=${client?.id ?? ""}`} className={`${spec.root} ${spec.button}`} data-variant={renewFirst ? "primary" : "secondary"}>
               <RefreshCw size={16} aria-hidden="true" />Renovar
             </Link>
+            <a href={`/api/certificados/${id}/arquivo`} className={`${spec.root} ${spec.button}`} data-variant={renewFirst ? "secondary" : "primary"}>
+              <Download size={16} aria-hidden="true" />Baixar certificado
+            </a>
           </div>
         )}
       </header>

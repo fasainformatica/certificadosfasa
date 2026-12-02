@@ -75,7 +75,7 @@ export function AcompanhamentoCard({ certificadoId, initialStatus, initialObserv
     <div className={styles.footerRow}>
       <span className={styles.muted}>{updatedAt ? `Atualizado em ${formatDateTime(updatedAt)}` : "Ainda não revisado"}</span>
       {feedback && <span role="status" className={feedback.tone === "success" ? styles.ok : styles.err}>{feedback.message}</span>}
-      {canEdit && <Button icon={pending ? Loader2 : Check} disabled={pending || !dirty} onClick={submit}>{pending ? "Salvando" : "Salvar"}</Button>}
+      {canEdit && <Button icon={pending ? Loader2 : Check} variant={dirty ? "primary" : "secondary"} disabled={pending || !dirty} onClick={submit}>{pending ? "Salvando" : "Salvar"}</Button>}
     </div>
   </Panel>;
 }

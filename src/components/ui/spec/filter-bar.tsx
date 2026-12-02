@@ -43,12 +43,12 @@ export function FilterBar({ search = {}, filters = [], query, action }: FilterBa
     </div>
     {filters.map((filter) => <div key={filter.name} className={cn(styles.field, styles.selectField)} style={{ "--spec-field-width": filter.type === "date" ? "200px" : `${Math.max(200, Math.max(...filter.options.map((option) => option.label.length)) * 8 + 48)}px` } as SpecStyle}>
       <label className={styles.label} htmlFor={`${id}-${filter.name}`}>{filter.label}</label>
-      {filter.type === "date" ? <input type="date" id={`${id}-${filter.name}`} name={filter.name} className={styles.input} defaultValue={currentValue(filter.name, filter.defaultValue)} /> : <select id={`${id}-${filter.name}`} name={filter.name} className={styles.input} defaultValue={currentValue(filter.name, filter.defaultValue ?? filter.options[0]?.value)}>
+      {filter.type === "date" ? <input type="date" id={`${id}-${filter.name}`} name={filter.name} className={styles.input} defaultValue={currentValue(filter.name, filter.defaultValue)} onChange={(event) => event.currentTarget.form?.requestSubmit()} /> : <select id={`${id}-${filter.name}`} name={filter.name} className={styles.input} defaultValue={currentValue(filter.name, filter.defaultValue ?? filter.options[0]?.value)} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
         {filter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>}
     </div>)}
     <div className={styles.filterActions}>
-      <Button type="submit" variant="secondary" size="sm">Aplicar</Button>
+      <Button type="submit" variant="secondary" size="sm">Buscar</Button>
       {hasActiveFilters && <a href={clearHref} className={cn(styles.root, styles.button)} data-variant="ghost" data-size="sm">Limpar filtros</a>}
     </div>
   </form>;

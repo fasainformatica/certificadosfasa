@@ -269,6 +269,7 @@ export function CanalWhatsAppPanel({ channel, contactAt = null, configured, auto
       <Button variant={health?.ok ? "secondary" : "primary"} icon={RefreshCw} onClick={testHealth} disabled={checking} aria-busy={checking}>{checking ? "Validando conexão" : "Validar conexão"}</Button>
     </header>
 
+    <div className={styles.twoCol}>
     <Panel title="Estado do canal">
       <div className={styles.channel}>
         <div className={styles.block}><span className={styles.blockLabel}>Configuração</span><StatusBadge domain="canal" status={configured ? "configurado" : "nao_configurado"} /><p className={styles.muted}>Canal: {channel}</p></div>
@@ -277,7 +278,7 @@ export function CanalWhatsAppPanel({ channel, contactAt = null, configured, auto
           <p className={`${styles.muted} ${styles.clamp}`} title={health?.detail}>{health?.detail ?? "Use Validar conexão para confirmar o número."}</p></div>
         <div className={styles.block}><span className={styles.blockLabel}>Automação</span>
           {automationEnabled === null ? <span className={styles.muted}>Indisponível</span> : <StatusBadge domain="automacao" status={automationEnabled ? "habilitada" : "desligada"} />}
-          <p className={`${styles.muted} ${styles.clamp}`}>Envia sozinha quando há mensagens na fila e a conexão responde.</p></div>
+</div>
       </div>
     </Panel>
 
@@ -297,9 +298,12 @@ export function CanalWhatsAppPanel({ channel, contactAt = null, configured, auto
         </div>
       </div>}
     </Panel>
+    </div>
 
-    <QueuePanel queue={queue} logs={logs} />
-    <QualityPanel quality={quality} />
+    <div className={styles.twoCol}>
+      <QueuePanel queue={queue} logs={logs} />
+      <QualityPanel quality={quality} />
+    </div>
     <HomologationPanel />
   </section>;
 }

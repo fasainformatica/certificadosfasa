@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { Fragment, useContext, useId, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from "lucide-react";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
@@ -24,6 +25,8 @@ export type DataTableProps<T> = {
   sort?: { key: string; direction: "asc" | "desc" }; onSort?: (key: string, direction: "asc" | "desc") => void;
   pagination?: { page: number; total: number; unit: string; onPageChange: (page: number) => void };
   defaultExpanded?: readonly string[];
+  /** Whole row opens this page; clicks on buttons and links inside keep their own action. */
+  rowHref?: (row: T) => string;
 };
 
 export function TableText({ primary, secondary }: { primary: string; secondary?: string }) {
@@ -34,8 +37,14 @@ function Details({ items }: { items: readonly DetailItem[] }) {
   return <dl className={styles.details}>{items.map((item, index) => <div key={`${item.label}-${index}`}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>;
 }
 
-export function DataTable<T>({ label, rows, columns, getRowKey, getRowLabel, mobile, details, actions, actionsWidth = 200, state = "ok", emptyMessage = "Nenhum item encontrado.", onRetry, sort, onSort, pagination, defaultExpanded = [] }: DataTableProps<T>) {
+export function DataTable<T>({ label, rows, columns, getRowKey, getRowLabel, mobile, details, actions, actionsWidth = 200, state = "ok", emptyMessage = "Nenhum item encontrado.", onRetry, sort, onSort, pagination, defaultExpanded = [], rowHref }: DataTableProps<T>) {
   const id = useId();
+  // Read the router without requiring it, so the table also renders outside the app router (tests).
+  const router = useContext(AppRouterContext);
+  const openRow = (event: MouseEvent, href: string) => {
+    if ((event.target as HTMLElement).closest("a,button,input,select,textarea,label")) return;
+    if (event.ctrlKey || event.metaKey) window.open(href, "_blank"); else if (router) router.push(href); else window.location.assign(href);
+  };
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(defaultExpanded));
   const toggle = (key: string) => setExpanded((current) => {
     const next = new Set(current);
@@ -66,7 +75,8 @@ export function DataTable<T>({ label, rows, columns, getRowKey, getRowLabel, mob
         <tbody>{rows.map((row) => {
           const key = getRowKey(row);
           const target = `${id}-desktop-${encodeURIComponent(key)}`;
-          return <Fragment key={key}><tr>
+          const href = rowHref?.(row);
+          return <Fragment key={key}><tr data-link={href ? "true" : undefined} onClick={href ? (event) => openRow(event, href) : undefined}>
             {details && <td className={styles.expandCell}>{expandButton(row, target)}</td>}
             {columns.map((column) => <td key={column.key}>{column.render(row)}</td>)}
             {actions && <td className={styles.actions}><div>{actions(row) ?? <span className={styles.srOnly}>Nenhuma ação disponível</span>}</div></td>}
@@ -79,7 +89,7 @@ export function DataTable<T>({ label, rows, columns, getRowKey, getRowLabel, mob
         const key = getRowKey(row);
         const target = `${id}-mobile-${encodeURIComponent(key)}`;
         const summary = mobile(row);
-        return <div key={key} role="listitem" className={styles.mobileRow}>
+        return <div key={key} role="listitem" className={styles.mobileRow} data-link={rowHref ? "true" : undefined} onClick={rowHref ? (event) => openRow(event, rowHref(row)) : undefined}>
           <div className={styles.mobileTop}><div><TableText primary={summary.primary} secondary={summary.secondary} /></div>{summary.badge}</div>
           <div className={styles.mobileActions}>{details && expandButton(row, target)}{actions?.(row)}</div>
           {details && <div className={styles.mobileDetails} hidden={!expanded.has(key)} id={target}><Details items={details(row)} /></div>}

@@ -40,7 +40,7 @@ export function ClientesTable({ rows, filters, total, state = "ok" }: {
       getRowKey={(row) => row.id} getRowLabel={(row) => getClientDisplayName(row.nome_razao_social, row.cnpj)}
       mobile={(row) => ({ primary: getClientDisplayName(row.nome_razao_social, row.cnpj), secondary: formatCnpj(row.cnpj), badge: <StatusBadge domain="cliente" status={getClientListNoticeStatus(row)} /> })}
       details={clientDetailItems} actionsWidth={150}
-      actions={(row) => <a href={`/clientes/${encodeURIComponent(row.id)}`} className={`${spec.root} ${spec.button}`} data-variant="secondary" data-size="sm">Abrir cadastro</a>}
+      rowHref={(row) => `/clientes/${encodeURIComponent(row.id)}`}
       sort={{ key: "nome_razao_social", direction: filters.ordem }}
       onSort={(_, direction) => router.push(clientListHref(filters, { ordem: direction, page: 1 }))}
       pagination={{ page: filters.page, total, unit: "clientes", onPageChange: (page) => router.push(clientListHref(filters, { page })) }}

@@ -1,4 +1,4 @@
-import { AlertBanner, FilterBar, KpiCard, KpiGrid, Panel, Tabs } from "@/components/ui/spec";
+import { FilterBar, KpiCard, KpiGrid, Panel, Tabs } from "@/components/ui/spec";
 import { canManageOperationalData } from "@/lib/auth/permissions";
 import { requireInternalUser } from "@/lib/auth/rbac";
 import { daysUntilDate } from "@/lib/certificados/status";
@@ -59,17 +59,11 @@ export default async function NotificacoesPage({ searchParams }: { searchParams:
         <p className={styles.date}>Data operacional: {formatDate(today)}</p>
       </header>
       <KpiGrid>
-        <KpiCard label="Na fila" value={queue?.total ?? null} state={state(queue?.total)} description={queue ? `${formatCount(queue.pending)} aguardando · ${formatCount(queue.retry)} em nova tentativa` : "Indisponível"} href="/notificacoes?aba=fila" />
-        <KpiCard label="Enviando" value={summary?.processing ?? null} state={state(summary?.processing)} description="Reservadas pelo canal agora" />
+        <KpiCard label="Falhas" value={failed} state={state(failed)} description="Revise o motivo antes de reenfileirar" tone="danger" href="/notificacoes?aba=falhas" />
+        <KpiCard label="Na fila" value={queue?.total ?? null} state={state(queue?.total)} description={queue ? `${formatCount(queue.pending)} aguardando · ${formatCount(queue.retry)} em nova tentativa · ${formatCount(summary?.processing ?? 0)} enviando` : "Indisponível"} href="/notificacoes?aba=fila" />
         <KpiCard label="Enviadas hoje" value={summary?.sentToday ?? null} state={state(summary?.sentToday)} description="Aceitas pelo canal" href="/notificacoes?aba=enviados" />
-        <KpiCard label="Falhas" value={failed} state={state(failed)} description="Aguardando revisão" tone="danger" href="/notificacoes?aba=falhas" />
-        <KpiCard label="Resumos de vencidos" value={summary?.expired ?? null} state={state(summary?.expired)} description="Eventos de resumo, não certificados" href="/notificacoes?tipo=resumo_vencidos&aba=todos" />
-        <KpiCard label="Avisos de vencimento" value={summary?.expiring ?? null} state={state(summary?.expiring)} description="Eventos programados, não certificados" href="/notificacoes?tipo=aviso_vencimento&aba=todos" />
+        <KpiCard label="Avisos programados" value={summary?.expiring ?? null} state={state(summary?.expiring)} description={`Eventos, não certificados · ${formatCount(summary?.expired ?? 0)} resumos de vencidos`} href="/notificacoes?tipo=aviso_vencimento&aba=todos" />
       </KpiGrid>
-      {failed || queue?.total ? <div className={styles.alerts}>
-        {failed ? <AlertBanner tone="danger" link={{ href: "/notificacoes?aba=falhas", label: "Ver falhas" }}><strong>{formatCount(failed)} {failed === 1 ? "envio" : "envios"} com falha.</strong> Revise o motivo antes de reenfileirar.</AlertBanner> : null}
-        {queue?.total ? <AlertBanner tone="info" link={{ href: "/notificacoes?aba=fila", label: "Ver fila" }}><strong>{formatCount(queue.total)} {queue.total === 1 ? "mensagem" : "mensagens"} na fila.</strong> {queue.total === 1 ? "Sai" : "Saem"} respeitando pausa, limites e intervalo entre envios.</AlertBanner> : null}
-      </div> : null}
       <Panel flush header={<div className={styles.filters}>
         <Tabs label="Situação dos avisos" defaultValue="pendentes" query={query} items={CENTRAL_TABS.map((tab) => ({ ...tab, count: list?.counts[tab.value] }))} />
         <FilterBar action="/notificacoes" query={query} search={{ name: "q", label: "Busca", placeholder: "Cliente, certificado ou destinatário" }} filters={[

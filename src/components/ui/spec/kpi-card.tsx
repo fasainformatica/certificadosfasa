@@ -20,7 +20,8 @@ export function KpiCard({ label, value, description, tone = "none", href, state 
     </div>
     {state === "error" && href && <span className={styles.link}>Tentar de novo</span>}
   </>;
-  const props = { className: cn(styles.root, styles.surface, styles.kpi), "aria-busy": state === "loading" };
+  const alert = state === "ok" && value !== null && value > 0 && tone !== "none" ? tone : undefined;
+  const props = { className: cn(styles.root, styles.surface, styles.kpi), "aria-busy": state === "loading", "data-alert": alert };
   return href ? <a {...props} href={href}>{content}<ChevronRight size={16} className={styles.kpiArrow} aria-hidden="true" /></a> : <div {...props}>{content}</div>;
 }
 
