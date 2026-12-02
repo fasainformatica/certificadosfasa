@@ -69,10 +69,10 @@ async function loadMetrics(admin: AdminClient) {
 type Tone = "critical" | "warning" | "stable";
 const TAG: Record<Tone, string> = { critical: "Crítico", warning: "Atenção", stable: "Estável" };
 
-function StatCard({ label, value, tone, sub, meta, href, large }: { label: string; value: string; tone: Tone; sub: string; meta: string; href: string; large?: boolean }) {
+function StatCard({ label, value, tone, sub, meta, href }: { label: string; value: string; tone: Tone; sub: string; meta: string; href: string }) {
   return <Link href={href} className={styles.stat} data-tone={tone}>
     <span className={styles.statHead}><span className={styles.statLabel}>{label}</span><span className={styles.tag}>{TAG[tone]}</span></span>
-    <span className={styles.statValue} data-large={large}>{value}</span>
+    <span className={styles.statValue}>{value}</span>
     <span className={styles.statSub}>{sub}</span>
     <span className={styles.statMeta}>{meta}</span>
   </Link>;
@@ -97,8 +97,8 @@ export default async function DashboardPage() {
   const failed = operation?.failed ?? null;
 
   if (!m) {
-    return <section className={styles.page}><div className={styles.band}><div className={styles.inner}><h1 className={styles.title}>Visão geral</h1>
-      <p className={styles.subtitle}>Indisponível. Não foi possível carregar os números. <Link href="/dashboard">Tentar de novo</Link></p></div></div></section>;
+    return <section className={styles.page}><div><h1 className={styles.title}>Visão geral</h1>
+      <p className={styles.subtitle}>Indisponível. Não foi possível carregar os números. <Link href="/dashboard">Tentar de novo</Link></p></div></section>;
   }
 
   const reachPct = m.tracked ? Math.round((m.withPhone / m.tracked) * 100) : 0;
@@ -114,33 +114,28 @@ export default async function DashboardPage() {
 
   return (
     <section className={styles.page} data-page="dashboard">
-      <div className={styles.band}>
-        <div className={styles.inner}>
-          <div className={styles.bandTop}>
-            <div>
-              <h1 className={styles.title}>Visão geral</h1>
-              <p className={styles.subtitle}>{formatCount(m.total)} certificados · {longDate.format(new Date())}</p>
-            </div>
-          </div>
-
-          {m.noPhone > 0 && <div className={styles.reach}>
-            <div className={styles.reachText}>
-              <h2>{plural(m.noPhone, "certificado não recebe", "certificados não recebem")} nenhum aviso automático</h2>
-              <div className={styles.reachBar} role="img" aria-label={`${reachPct}% dos certificados acompanhados têm telefone`}>
-                <span style={{ width: `${reachPct}%` }} data-kind="reach" /><span style={{ width: `${100 - reachPct}%` }} data-kind="gap" />
-              </div>
-              <p>Sem telefone cadastrado. O sistema alcança {formatCount(m.withPhone)} dos {formatCount(m.tracked)} certificados em acompanhamento.</p>
-            </div>
-            <Link href="/clientes?contato=sem_contato" className={styles.cta}>Cadastrar os {formatCount(m.noPhone)} telefones</Link>
-          </div>}
+      <header className={styles.top}>
+        <div>
+          <h1 className={styles.title}>Visão geral</h1>
+          <p className={styles.subtitle}>{formatCount(m.total)} certificados · {longDate.format(new Date())}</p>
         </div>
-      </div>
+        {m.noPhone > 0 && <div className={styles.reach}>
+          <div className={styles.reachText}>
+            <strong>{plural(m.noPhone, "certificado não recebe", "certificados não recebem")} aviso automático</strong>
+            <div className={styles.reachBar} role="img" aria-label={`${reachPct}% dos certificados acompanhados têm telefone`}>
+              <span style={{ width: `${reachPct}%` }} data-kind="reach" /><span style={{ width: `${100 - reachPct}%` }} data-kind="gap" />
+            </div>
+            <span>Sem telefone. O sistema alcança {formatCount(m.withPhone)} dos {formatCount(m.tracked)} em acompanhamento.</span>
+          </div>
+          <Link href="/clientes?contato=sem_contato" className={styles.cta}>Cadastrar telefones</Link>
+        </div>}
+      </header>
 
       <div className={styles.stats}>
-        <StatCard label="Vencidos" value={formatCount(m.expiredAll)} tone={m.expiredAll ? "critical" : "stable"} large href="/certificados?situacao=vencido"
+        <StatCard label="Vencidos" value={formatCount(m.expiredAll)} tone={m.expiredAll ? "critical" : "stable"} href="/certificados?situacao=vencido"
           sub={`${formatCount(m.noReplyExpired)} sem retorno · ${formatCount(m.trackedExpired + m.otherOutsideExpired)} outros`}
           meta="Conta todos, inclusive os fora do disparo." />
-        <StatCard label="Envios com falha" value={failed == null ? "Indisponível" : formatCount(failed)} tone={failed ? "critical" : "stable"} large href="/notificacoes?aba=falhas"
+        <StatCard label="Envios com falha" value={failed == null ? "Indisponível" : formatCount(failed)} tone={failed ? "critical" : "stable"} href="/notificacoes?aba=falhas"
           sub={failed ? "Travam o próximo disparo" : "Nenhuma falha pendente"} meta="Revise na Central de avisos." />
         <StatCard label="Vencem em até 15 dias" value={formatCount(m.due15)} tone={m.due15 ? "warning" : "stable"} href="/certificados?situacao=vence_em_breve&renovacao=acompanhamento"
           sub={m.due15 ? `${plural(m.due15Auto, "tem", "têm")} aviso automático` : "Nenhum vencimento próximo"}
@@ -149,10 +144,10 @@ export default async function DashboardPage() {
           sub={`de ${formatCount(m.tracked)} em acompanhamento`} meta="Sem vencimento próximo e com telefone." />
       </div>
 
-      <div className={styles.row}>
+      <div className={styles.grid}>
         <section className={styles.card} aria-labelledby="fila-titulo">
           <h2 id="fila-titulo" className={styles.cardTitle}>Fila de trabalho</h2>
-          <p className={styles.cardHint}>Em ordem de urgência. Cada linha abre a lista filtrada.</p>
+          <p className={styles.cardHint}>Em ordem de urgência.</p>
           {work.length ? <ul className={styles.work}>
             {work.map((item) => <li key={item.key}>
               <span className={styles.workCount} data-tone={item.tone}>{formatCount(item.count)}</span>
@@ -162,18 +157,17 @@ export default async function DashboardPage() {
           </ul> : <p className={styles.empty}>Nada pendente agora.</p>}
         </section>
 
-        <section className={`${styles.card} ${styles.months}`} aria-labelledby="meses-titulo">
+        <section className={styles.card} aria-labelledby="meses-titulo">
           <div className={styles.cardHead}>
-            <h2 id="meses-titulo" className={styles.cardTitle}>Quanto trabalho cada mês traz</h2>
+            <h2 id="meses-titulo" className={styles.cardTitle}>Vencimentos por mês</h2>
             <span className={styles.cardAside}>Próximos {MONTHS} meses: <strong>{formatCount(m.months.reduce((sum, month) => sum + month.total, 0))}</strong></span>
           </div>
-          <p className={styles.cardHint}>Cada barra separa quem recebe aviso sozinho de quem precisa de ligação.</p>
           <ul className={styles.bars}>
             {m.expiredAll > 0 && <li>
               <Link href="/certificados?situacao=vencido" className={styles.barRow} data-past="">
                 <span className={styles.barLabel}>Vencidos</span>
                 <span className={styles.barTrack}><span data-kind="past" style={{ width: `${(m.expiredAll / maxBar) * 100}%` }} /></span>
-                <span className={styles.barSum}>{plural(m.expiredAll, "vencido", "vencidos")}</span>
+                <span className={styles.barSum}>{formatCount(m.expiredAll)}</span>
               </Link>
             </li>}
             {m.months.map((month) => <li key={month.key}>
@@ -193,34 +187,32 @@ export default async function DashboardPage() {
             <span><i data-kind="past" />Já vencido</span>
           </div>
           {heaviest.total > 0 && <p className={styles.insight}>
-            {heaviest.label.split(" /")[0]} é o mês mais pesado, com {plural(heaviest.total, "vencimento", "vencimentos")}{heaviest.call ? `, ${formatCount(heaviest.call)} sem telefone` : ""}.
+            {heaviest.label.split(" /")[0]} é o mês mais pesado: {plural(heaviest.total, "vencimento", "vencimentos")}{heaviest.call ? `, ${formatCount(heaviest.call)} sem telefone` : ""}.
           </p>}
         </section>
-      </div>
 
-      <section className={`${styles.card} ${styles.tableCard}`} aria-labelledby="proximos-titulo">
-        <div className={styles.cardHead}>
-          <h2 id="proximos-titulo" className={styles.cardTitle}>Próximos vencimentos</h2>
-          <Link href="/certificados?renovacao=acompanhamento" className={styles.more}>Ver todos os {formatCount(m.upcomingTotal)}</Link>
-        </div>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead><tr><th scope="col">Cliente</th><th scope="col">Vencimento</th><th scope="col">Prazo</th><th scope="col">Aviso</th><th scope="col"><span className="sr-only">Ação</span></th></tr></thead>
-            <tbody>
-              {m.rows.map((row) => {
-                const name = cleanClientName(row.clientes?.nome_razao_social, row.cnpj) || cleanClientName(row.nome_titular, row.cnpj) || row.nome_titular;
-                return <tr key={row.id}>
-                  <td className={styles.name}>{name}</td>
-                  <td className={styles.muted}>{formatDate(row.data_vencimento)}</td>
-                  <td data-tone={row.days <= 15 ? "warning" : undefined} className={styles.prazo}>{row.days === 0 ? "hoje" : plural(row.days, "dia", "dias")}</td>
-                  <td><span className={styles.pill} data-kind={row.hasPhone ? "auto" : "call"}>{row.hasPhone ? "Automático" : <><PhoneIcon />Precisa ligar</>}</span></td>
-                  <td className={styles.action}><Link href={`/certificados/${row.id}`} className={styles.btn} data-primary={row.days <= 15 ? "" : undefined}>Abrir<ChevronIcon /></Link></td>
-                </tr>;
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        <section className={styles.card} aria-labelledby="proximos-titulo">
+          <div className={styles.cardHead}>
+            <h2 id="proximos-titulo" className={styles.cardTitle}>Próximos vencimentos</h2>
+            <Link href="/certificados?renovacao=acompanhamento" className={styles.more}>Ver todos os {formatCount(m.upcomingTotal)}</Link>
+          </div>
+          <ul className={styles.upcoming}>
+            {m.rows.map((row) => {
+              const name = cleanClientName(row.clientes?.nome_razao_social, row.cnpj) || cleanClientName(row.nome_titular, row.cnpj) || row.nome_titular;
+              return <li key={row.id}>
+                <Link href={`/certificados/${row.id}`} className={styles.upRow}>
+                  <span className={styles.upMain}><strong>{name}</strong><span>{formatDate(row.data_vencimento)}</span></span>
+                  <span className={styles.upSide}>
+                    <span className={styles.prazo} data-tone={row.days <= 15 ? "warning" : undefined}>{row.days === 0 ? "hoje" : plural(row.days, "dia", "dias")}</span>
+                    <span className={styles.pill} data-kind={row.hasPhone ? "auto" : "call"}>{row.hasPhone ? "Automático" : <><PhoneIcon />Ligar</>}</span>
+                  </span>
+                  <ChevronIcon />
+                </Link>
+              </li>;
+            })}
+          </ul>
+        </section>
+      </div>
     </section>
   );
 }
