@@ -34,8 +34,8 @@ function Renewal({ row }: { row: CertificateListRow }) {
 function RowActions({ row, canManage }: { row: CertificateListRow; canManage: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  if (!canManage || !getCertificateRenewalPresentation(row.renovacao_status).plannable) return null;
   const actions = (compact: boolean) => <>
-    <Link className={`${spec.root} ${spec.button}`} data-variant="secondary" data-size="sm" href={`/certificados/${row.id}`}>Ver detalhes</Link>
     {canManage && getCertificateRenewalPresentation(row.renovacao_status).plannable && <ManualNoticeButton certificadoId={row.id} titular={row.nome_titular} compact={compact} />}
   </>;
   return <>
@@ -80,7 +80,7 @@ export function CertificateList({ rows, filters, canManage, error = false, page,
     <div className={styles.table}>
       <DataTable label="Certificados" rows={rows} columns={columns} getRowKey={(row) => row.id} getRowLabel={(row) => row.nome_titular}
         mobile={(row) => ({ primary: row.nome_titular || "Não informado", secondary: `${formatCnpj(row.cnpj)} · ${formatDate(row.data_vencimento)} · ${formatDays(row.dias_restantes)}`, badge: <Validity row={row} /> })}
-        details={certificateDetails} actions={(row) => <RowActions row={row} canManage={canManage} />} actionsWidth={200}
+        details={certificateDetails} rowHref={(row) => `/certificados/${row.id}`} actions={canManage ? (row) => <RowActions row={row} canManage={canManage} /> : undefined} actionsWidth={150}
         state={error ? "error" : "ok"} onRetry={() => window.location.reload()}
         emptyMessage={filters.hasFilters ? "Nenhum certificado encontrado com esses filtros." : "Nenhum certificado cadastrado."}
         sort={{ key: "vencimento", direction: filters.direction }} onSort={(_, direction) => navigate({ ordem: direction, page: null })}

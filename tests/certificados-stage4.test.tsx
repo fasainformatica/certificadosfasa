@@ -21,7 +21,7 @@ function recorder() {
 describe("Certificados stage 4", () => {
   it("renders section 8 columns and accessible actions", () => {
     const html = render([row]);
-    for (const text of ["Titular", "Vencimento", "Situação", "Renovação", "Ver detalhes", "Enviar aviso para Empresa Sintetica", "Vence em 9 dias", "02/12/2026", "Vence em breve", "Titular, cliente ou CNPJ", "Mostrando 1–1 de 1 certificados"]) expect(html).toContain(text);
+    for (const text of ["Titular", "Vencimento", "Situação", "Renovação", "Enviar aviso para Empresa Sintetica", "Vence em 9 dias", "02/12/2026", "Vence em breve", "Titular, cliente ou CNPJ", "Mostrando 1–1 de 1 certificados"]) expect(html).toContain(text);
     expect(html).toContain('aria-sort="ascending"');
   });
   it("keeps the notice permission and renewal rule", () => {

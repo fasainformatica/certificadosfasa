@@ -183,12 +183,12 @@ describe("remaining spec components", () => {
 describe("isolated spec stylesheet contract", () => {
   it("references exact semantic variables rather than legacy palette classes", () => {
     for (const token of ["surface", "surface-muted", "surface-hover", "border", "border-strong", "text", "text-2", "text-3", "primary", "primary-hover", "primary-soft", "success", "warning", "danger", "neutral"]) expect(css).toContain(`var(--${token}`);
-    expect(css.match(/#[\da-fA-F]{3,8}/g)).toEqual(["#BFD3FE"]);
+    expect(css.match(/#[\da-fA-F]{3,8}/g)).toBeNull();
     expect(css).not.toContain(":root");
     expect(css).not.toContain("!important");
   });
   it("includes exact sizes, spacing, focus and responsive breakpoints", () => {
-    for (const declaration of ["min-height: 112px", "height: 22px", "height: 36px", "height: 32px", "height: 40px", "height: 56px", "min-height: 44px", "font-size: 28px", "line-height: 34px", "white-space: nowrap", "outline: 2px solid var(--primary)", "outline-offset: 2px", "font-variant-numeric: tabular-nums", "gap: 16px", "top: 64px"]) expect(css).toContain(declaration);
+    for (const declaration of ["padding: 14px 16px", "height: 22px", "height: 36px", "height: 32px", "height: 40px", "height: 48px", "min-height: 44px", "font-size: 24px", "line-height: 30px", "white-space: nowrap", "outline: 2px solid var(--primary)", "outline-offset: 2px", "font-variant-numeric: tabular-nums", "gap: 16px", "top: 64px"]) expect(css).toContain(declaration);
     for (const breakpoint of [480, 768, 1024, 1280]) expect(css).toContain(`min-width: ${breakpoint}px`);
     expect(css).toContain("max-width: 767px");
     expect(css).toContain("0 1px 2px rgba(16, 24, 40, 0.05)");

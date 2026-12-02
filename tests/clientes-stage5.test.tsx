@@ -90,7 +90,7 @@ describe("Clientes stage 5: strictly scoped name cleanup", () => {
 describe("Clientes stage 5: render states and boundaries", () => {
   it("renders section 9 cards, labels, sorting, details and existing certificate flow", () => {
     const html = renderToStaticMarkup(<ClientesView filters={defaults} result={buildClientList([record()], defaults)} />);
-    for (const text of ["Contato e responsável de cada cliente para os avisos de vencimento.", "Total cadastrado", "Com WhatsApp", "Sem contato", "Sem responsável", "Razão social ou CNPJ", "Abrir cadastro", "Ajuda: Avisos", "E-mail", "Última atualização"]) expect(html).toContain(text);
+    for (const text of ["Contato e responsável de cada cliente para os avisos de vencimento.", "Total cadastrado", "Com WhatsApp", "Sem contato", "Sem responsável", "Razão social ou CNPJ", "Ajuda: Avisos", "E-mail", "Última atualização"]) expect(html).toContain(text);
     expect(html).toContain('aria-sort="ascending"');
     expect(html).toContain('href="/certificados/novo"');
     expect(html).not.toContain("Telefone cadastrado");

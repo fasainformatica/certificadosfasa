@@ -604,21 +604,19 @@ export function ConfiguracoesForm({
         </div>
       </section>
 
-      <section className="grid gap-3" aria-labelledby="config-operational-summary-title">
-        <div>
-          <h2 id="config-operational-summary-title" className="text-base font-semibold text-slate-950">
-            Estado operacional
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            Revise o impacto das configurações antes de salvar ou atualizar o planejamento.
-          </p>
-        </div>
-        <div className="grid overflow-hidden border-y border-slate-200 bg-white sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      {/* Summary repeats the tabs below, so it stays folded until asked for. */}
+      <details className="group rounded-lg border border-slate-200 bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-slate-950">
+          Resumo do que está configurado
+          <span className="text-[13px] font-normal text-slate-600 group-open:hidden">Mostrar</span>
+          <span className="hidden text-[13px] font-normal text-slate-600 group-open:inline">Ocultar</span>
+        </summary>
+        <div className="grid overflow-hidden border-t border-slate-200 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           {operationalSummary.map((item) => (
             <SummaryCard key={item.key} item={item} />
           ))}
         </div>
-      </section>
+      </details>
 
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Seções de configuração">
         {tabs.map((tab) => {

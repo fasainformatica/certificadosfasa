@@ -54,7 +54,10 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="flex h-16 w-full items-center justify-between gap-3 px-4 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <AppNavigation items={visibleNavigation} mobileOnly />
-              <span className="text-[13px] leading-[18px] text-[var(--text-3)]">Painel administrativo</span>
+              <form action="/certificados" method="get" role="search" className="hidden w-[min(420px,40vw)] sm:block">
+                <label htmlFor="busca-global" className="sr-only">Buscar cliente, titular ou CNPJ</label>
+                <input id="busca-global" name="q" type="search" placeholder="Buscar cliente, titular ou CNPJ" className="h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-muted)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:bg-white focus:outline-2 focus:outline-[var(--primary)]" />
+              </form>
             </div>
             <div className="flex shrink-0 items-center gap-2">
             <InternalNotificationsMenu />
