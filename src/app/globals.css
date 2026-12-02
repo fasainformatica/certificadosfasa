@@ -209,10 +209,3 @@ textarea:disabled {
   }
 }
 
-/* Visão geral: the top bar joins the dark band of the page. */
-.fasa-app:has([data-page='dashboard']) [data-shell-header] { border-color: #0f172a; background: #0f172a; }
-.fasa-app:has([data-page='dashboard']) [data-shell-label] { color: #94a3b8; }
-.fasa-app:has([data-page='dashboard']) [data-shell-actions] > div > button,
-.fasa-app:has([data-page='dashboard']) [data-shell-actions] > form > button { border-color: #334155; background: #1e293b; color: #e2e8f0; }
-.fasa-app:has([data-page='dashboard']) [data-shell-actions] > div > button:hover,
-.fasa-app:has([data-page='dashboard']) [data-shell-actions] > form > button:hover { background: #273449; }
